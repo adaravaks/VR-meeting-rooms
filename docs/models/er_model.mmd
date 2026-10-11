@@ -1,0 +1,64 @@
+erDiagram
+    USER["Пользователь"] {
+        int id_пользователя PK
+        string ФИО
+        string email
+    }
+    MEETING["Совещание"] {
+        int id_совещания PK
+        string тема
+        date дата
+        time плановое_начало
+        time плановое_окончание
+        time фактическое_начало
+        time фактическое_окончание
+        string код_приглашения
+        string статус
+    }
+    PART["Участие"] {
+        int id_совещания PK,FK
+        int id_пользователя PK,FK
+        string роль
+        int последнее_место
+    }
+    SESSION["Сеанс подключения"] {
+        int id_сеанса PK
+        int id_совещания FK
+        int id_пользователя FK
+        time время_входа
+        time время_выхода
+    }
+    ITEM["Пункт повестки"] {
+        int id_пункта PK
+        int id_совещания FK
+        int порядковый_номер
+        string формулировка
+        int id_докладчика FK
+    }
+    DECISION["Решение"] {
+        int id_решения PK
+        int id_пункта FK
+        string формулировка
+        int id_ответственного FK
+        date срок
+        time время_фиксации
+        int id_зафиксировавшего FK
+    }
+    PROTOCOL["Протокол"] {
+        int id_протокола PK
+        int id_совещания FK
+        datetime дата_формирования
+        string статус
+        int id_утвердившего FK
+        datetime дата_утверждения
+    }
+    USER ||--o{ PART : "участвует"
+    MEETING ||--|{ PART : "включает"
+    PART ||--o{ SESSION : "подключается"
+    MEETING ||--|{ ITEM : "содержит"
+    ITEM ||--o{ DECISION : "принимается по"
+    PART ||--o{ DECISION : "отвечает за"
+    PART ||--o{ ITEM : "докладывает"
+    MEETING ||--o| PROTOCOL : "оформляется"
+    PART ||--o{ DECISION : "фиксирует"
+    PART ||--o{ PROTOCOL : "утверждает"
