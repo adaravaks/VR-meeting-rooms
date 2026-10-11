@@ -58,11 +58,13 @@ std::vector<AttendanceRecord> computeAttendance(const MeetingData& m) {
     }
     // Сортировка по участнику и времени входа — O(m log m).
     std::sort(s.begin(), s.end(), [](const Session& a, const Session& b) {
-        if (a.participantId != b.participantId) return a.participantId < b.participantId;
+        if (a.participantId != b.participantId)
+            return a.participantId < b.participantId;
         return a.joinMin < b.joinMin;
     });
 
-    // Один проход: объединяем пересекающиеся сеансы каждого участника и суммируем время.
+    // Один проход: объединяем пересекающиеся сеансы каждого участника и суммируем
+    // время.
     std::unordered_map<int, int> total;
     size_t i = 0;
     while (i < s.size()) {
@@ -72,9 +74,9 @@ std::vector<AttendanceRecord> computeAttendance(const MeetingData& m) {
         int sum = 0;
         ++i;
         while (i < s.size() && s[i].participantId == pid) {
-            if (s[i].joinMin <= curEnd) {               // сеансы пересекаются — объединяем
+            if (s[i].joinMin <= curEnd) {  // сеансы пересекаются — объединяем
                 curEnd = std::max(curEnd, s[i].leaveMin);
-            } else {                                    // разрыв — закрываем интервал
+            } else {  // разрыв — закрываем интервал
                 sum += curEnd - curStart;
                 curStart = s[i].joinMin;
                 curEnd = s[i].leaveMin;
@@ -91,9 +93,12 @@ std::vector<AttendanceRecord> computeAttendance(const MeetingData& m) {
         r.participantId = p.id;
         auto it = total.find(p.id);
         r.minutes = it != total.end() ? it->second : 0;
-        if (r.minutes * 100 >= PRESENCE_PERCENT * duration) r.status = ATT_PRESENT;
-        else if (r.minutes > 0) r.status = ATT_PARTIAL;
-        else r.status = ATT_ABSENT;
+        if (r.minutes * 100 >= PRESENCE_PERCENT * duration)
+            r.status = ATT_PRESENT;
+        else if (r.minutes > 0)
+            r.status = ATT_PARTIAL;
+        else
+            r.status = ATT_ABSENT;
         result.push_back(r);
     }
     return result;
@@ -127,10 +132,13 @@ Protocol buildProtocol(const MeetingData& m) {
             continue;
         }
         if (dec.text.empty()) {
-            addIssue(p, true, "В пункте «" + m.agenda[it->second].title + "» есть решение без формулировки");
+            addIssue(p, true,
+                     "В пункте «" + m.agenda[it->second].title +
+                         "» есть решение без формулировки");
         }
         if (participantIndex.find(dec.responsibleId) == participantIndex.end()) {
-            addIssue(p, true, label + ": ответственный не является участником совещания");
+            addIssue(p, true,
+                     label + ": ответственный не является участником совещания");
         }
         if (!isValidDate(dec.deadline)) {
             addIssue(p, true, label + ": срок не указан или указан неверно");
@@ -140,10 +148,12 @@ Protocol buildProtocol(const MeetingData& m) {
         p.decisionsOfItem[it->second].push_back(d);
     }
 
-    // Шаг 4. Пункты без решений — предупреждение (решение может быть «принять к сведению»).
+    // Шаг 4. Пункты без решений — предупреждение (решение может быть «принять к
+    // сведению»).
     for (int i : p.itemOrder) {
         if (p.decisionsOfItem[i].empty()) {
-            addIssue(p, false, "По пункту «" + m.agenda[i].title + "» решение не зафиксировано");
+            addIssue(p, false,
+                     "По пункту «" + m.agenda[i].title + "» решение не зафиксировано");
         }
     }
     p.status = PROTOCOL_DRAFT;
@@ -170,11 +180,13 @@ std::string formatProtocol(const Protocol& p, const MeetingData& m) {
     std::string out;
     out += "ПРОТОКОЛ СОВЕЩАНИЯ\n";
     out += "Тема: " + m.topic + "\n";
-    out += "Дата: " + formatDate(m.date) + ", время: " + formatTime(m.actualStartMin) + "–" +
-           formatTime(m.actualEndMin) + "\n";
-    out += std::string("Статус: ") + (p.status == PROTOCOL_APPROVED ? "утверждён" : "черновик") + "\n\n";
+    out += "Дата: " + formatDate(m.date) + ", время: " + formatTime(m.actualStartMin) +
+           "–" + formatTime(m.actualEndMin) + "\n";
+    out += std::string("Статус: ") +
+           (p.status == PROTOCOL_APPROVED ? "утверждён" : "черновик") + "\n\n";
 
-    const char* titles[3] = {"Присутствовали:", "Присутствовали частично:", "Отсутствовали:"};
+    const char* titles[3] = {
+        "Присутствовали:", "Присутствовали частично:", "Отсутствовали:"};
     const AttendanceStatus kinds[3] = {ATT_PRESENT, ATT_PARTIAL, ATT_ABSENT};
     for (int k = 0; k < 3; ++k) {
         std::string block;
@@ -183,8 +195,10 @@ std::string formatProtocol(const Protocol& p, const MeetingData& m) {
             const AttendanceRecord& r = p.attendance[i];
             if (r.status != kinds[k]) continue;
             const Participant& who = m.participants[i];
-            block += "  " + std::to_string(++n) + ". " + who.name + " (" + roleName(who.role) + ")";
-            if (kinds[k] != ATT_ABSENT) block += " — " + std::to_string(r.minutes) + " мин";
+            block += "  " + std::to_string(++n) + ". " + who.name + " (" +
+                     roleName(who.role) + ")";
+            if (kinds[k] != ATT_ABSENT)
+                block += " — " + std::to_string(r.minutes) + " мин";
             block += "\n";
         }
         if (n > 0) out += std::string(titles[k]) + "\n" + block;
@@ -196,7 +210,8 @@ std::string formatProtocol(const Protocol& p, const MeetingData& m) {
         const AgendaItem& item = m.agenda[i];
         ++num;
         out += "  " + std::to_string(num) + ". " + item.title;
-        if (item.speakerId != 0) out += " (докладчик: " + participantName(m, item.speakerId) + ")";
+        if (item.speakerId != 0)
+            out += " (докладчик: " + participantName(m, item.speakerId) + ")";
         out += "\n";
         if (p.decisionsOfItem[i].empty()) {
             out += "     Решение не зафиксировано.\n";
@@ -204,7 +219,8 @@ std::string formatProtocol(const Protocol& p, const MeetingData& m) {
         int dn = 0;
         for (int d : p.decisionsOfItem[i]) {
             const Decision& dec = m.decisions[d];
-            out += "     " + std::to_string(num) + "." + std::to_string(++dn) + ". " + dec.text + "\n";
+            out += "     " + std::to_string(num) + "." + std::to_string(++dn) + ". " +
+                   dec.text + "\n";
             out += "          Ответственный: " + participantName(m, dec.responsibleId) +
                    "; срок: " + formatDate(dec.deadline) + "\n";
         }
@@ -213,7 +229,8 @@ std::string formatProtocol(const Protocol& p, const MeetingData& m) {
     if (!p.issues.empty()) {
         out += "\nЗамечания к протоколу:\n";
         for (const ProtocolIssue& is : p.issues) {
-            out += std::string("  [") + (is.isError ? "ошибка" : "предупреждение") + "] " + is.text + "\n";
+            out += std::string("  [") + (is.isError ? "ошибка" : "предупреждение") +
+                   "] " + is.text + "\n";
         }
     }
 
@@ -222,7 +239,9 @@ std::string formatProtocol(const Protocol& p, const MeetingData& m) {
         if (x.role == ROLE_SECRETARY) secretary = x.name;
     }
     out += "\nСекретарь: " + secretary + "\n";
-    out += "Утвердил: " + (p.status == PROTOCOL_APPROVED ? participantName(m, p.approvedBy)
-                                                        : std::string("— (протокол не утверждён)")) + "\n";
+    out += "Утвердил: " +
+           (p.status == PROTOCOL_APPROVED ? participantName(m, p.approvedBy)
+                                          : std::string("— (протокол не утверждён)")) +
+           "\n";
     return out;
 }

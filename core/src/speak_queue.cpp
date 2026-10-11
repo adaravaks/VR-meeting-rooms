@@ -15,7 +15,7 @@ int queueAt(const SpeakQueue& q, int pos) {
 }
 
 int queuePosition(const SpeakQueue& q, int participantId) {
-    for (int i = 0; i < q.size; ++i) {           // линейный просмотр очереди
+    for (int i = 0; i < q.size; ++i) {  // линейный просмотр очереди
         if (queueAt(q, i) == participantId) {
             return i + 1;
         }
@@ -25,15 +25,15 @@ int queuePosition(const SpeakQueue& q, int participantId) {
 
 RaiseResult raiseHand(SpeakQueue& q, int participantId) {
     if (q.currentSpeaker == participantId) {
-        return RAISE_IS_SPEAKER;                  // уже выступает
+        return RAISE_IS_SPEAKER;  // уже выступает
     }
     if (queuePosition(q, participantId) > 0) {
-        return RAISE_ALREADY_IN_QUEUE;            // повторное нажатие не дублирует заявку
+        return RAISE_ALREADY_IN_QUEUE;  // повторное нажатие не дублирует заявку
     }
     if (q.size == MAX_QUEUE) {
         return RAISE_QUEUE_FULL;
     }
-    q.items[(q.head + q.size) % MAX_QUEUE] = participantId;   // в конец очереди
+    q.items[(q.head + q.size) % MAX_QUEUE] = participantId;  // в конец очереди
     q.size++;
     return RAISE_OK;
 }
@@ -56,7 +56,7 @@ int giveFloor(SpeakQueue& q) {
         q.currentSpeaker = NO_SPEAKER;
         return NO_SPEAKER;
     }
-    int next = q.items[q.head];                   // первый в очереди
+    int next = q.items[q.head];  // первый в очереди
     q.head = (q.head + 1) % MAX_QUEUE;
     q.size--;
     q.currentSpeaker = next;

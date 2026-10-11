@@ -13,14 +13,14 @@ struct Participant {
     int id = 0;
     std::string name;
     Role role = ROLE_PARTICIPANT;
-    int lastSeat = -1;   // последнее занятое место (для повторного подключения)
+    int lastSeat = -1;  // последнее занятое место (для повторного подключения)
 };
 
 // Сеанс подключения: участник может подключаться несколько раз.
 struct Session {
     int participantId = 0;
-    int joinMin = 0;     // время входа, минуты от начала суток
-    int leaveMin = -1;   // время выхода; -1 — сеанс ещё открыт
+    int joinMin = 0;  // время входа, минуты от начала суток
+    int leaveMin = -1;  // время выхода; -1 — сеанс ещё открыт
 };
 
 // Пункт повестки.
@@ -36,15 +36,15 @@ struct Decision {
     int agendaItemId = 0;
     std::string text;
     int responsibleId = 0;
-    std::string deadline;   // ГГГГ-ММ-ДД
-    int recordedBy = 0;     // кто зафиксировал (секретарь или организатор)
-    int recordedMin = 0;    // время фиксации
+    std::string deadline;  // ГГГГ-ММ-ДД
+    int recordedBy = 0;  // кто зафиксировал (секретарь или организатор)
+    int recordedMin = 0;  // время фиксации
 };
 
 // Все сведения о совещании, необходимые для формирования протокола.
 struct MeetingData {
     std::string topic;
-    std::string date;       // ГГГГ-ММ-ДД
+    std::string date;  // ГГГГ-ММ-ДД
     int plannedStartMin = 0;
     int plannedEndMin = 0;
     int actualStartMin = -1;
@@ -56,7 +56,7 @@ struct MeetingData {
 };
 
 // Вспомогательные функции для времени «ЧЧ:ММ».
-int parseTime(const std::string& hhmm);        // -1 при ошибке формата
+int parseTime(const std::string& hhmm);  // -1 при ошибке формата
 std::string formatTime(int minutes);
 const char* roleName(Role role);
 int findParticipant(const MeetingData& m, int participantId);  // индекс или -1

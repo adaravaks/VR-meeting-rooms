@@ -13,7 +13,7 @@ const int FREE_SEAT = 0;
 const int ROOM_FULL = -1;
 
 struct SeatMap {
-    int occupant[MAX_SEATS];   // идентификатор участника или FREE_SEAT
+    int occupant[MAX_SEATS];  // идентификатор участника или FREE_SEAT
 };
 
 void initSeats(SeatMap& seats);

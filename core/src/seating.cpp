@@ -23,7 +23,8 @@ int assignSeat(SeatMap& seats, int participantId, Role role, int lastSeat) {
         return current;
     }
     // Шаг 2. Повторное подключение: возвращаем прежнее место, если оно свободно.
-    if (lastSeat >= 0 && lastSeat < MAX_SEATS && seats.occupant[lastSeat] == FREE_SEAT) {
+    if (lastSeat >= 0 && lastSeat < MAX_SEATS &&
+        seats.occupant[lastSeat] == FREE_SEAT) {
         seats.occupant[lastSeat] = participantId;
         return lastSeat;
     }

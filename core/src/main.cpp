@@ -1,4 +1,5 @@
-// main.cpp — демонстрационная программа: воспроизводит журнал совещания и печатает протокол.
+// main.cpp — демонстрационная программа: воспроизводит журнал совещания и печатает
+// протокол.
 //
 // Запуск: meeting_demo <файл журнала>
 // Пример:  meeting_demo data/meeting_ok.txt
@@ -14,7 +15,7 @@
 
 int main(int argc, char* argv[]) {
 #ifdef _WIN32
-    SetConsoleOutputCP(CP_UTF8);   // корректный вывод кириллицы в консоли Windows
+    SetConsoleOutputCP(CP_UTF8);  // корректный вывод кириллицы в консоли Windows
 #endif
     std::string path = argc > 1 ? argv[1] : "data/meeting_ok.txt";
 
@@ -27,8 +28,9 @@ int main(int argc, char* argv[]) {
     }
 
     std::cout << "Журнал: " << path << "\n";
-    std::cout << "Участников: " << meeting.participants.size() << ", пунктов повестки: "
-              << meeting.agenda.size() << ", событий: " << events.size() << "\n\n";
+    std::cout << "Участников: " << meeting.participants.size()
+              << ", пунктов повестки: " << meeting.agenda.size()
+              << ", событий: " << events.size() << "\n\n";
 
     ReplayResult result = replayMeeting(meeting, events);
     std::cout << "ХОД СОВЕЩАНИЯ\n";
