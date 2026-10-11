@@ -1,0 +1,27 @@
+# Сборка C++ (CMake, Visual Studio)
+core/build/
+build/
+out/
+.vs/
+*.user
+CMakeSettings.json
+
+# Unreal Engine: генерируемые каталоги и файлы
+client/**/Binaries/
+client/**/Intermediate/
+client/**/Saved/
+client/**/DerivedDataCache/
+client/**/.vs/
+client/**/*.sln
+client/**/*.VC.db
+
+# Java (IntelliJ IDEA, Gradle/Maven)
+server/**/build/
+server/**/target/
+server/**/.gradle/
+.idea/
+*.iml
+
+# Системные файлы
+.DS_Store
+Thumbs.db

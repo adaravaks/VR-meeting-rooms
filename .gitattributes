@@ -1,0 +1,12 @@
+# Тексты в UTF-8 с нормализацией переводов строк
+*.cpp text eol=lf
+*.h   text eol=lf
+*.txt text eol=lf
+*.md  text eol=lf
+
+# Двоичные ресурсы Unreal Engine хранятся в Git LFS
+client/**/*.uasset filter=lfs diff=lfs merge=lfs -text
+client/**/*.umap   filter=lfs diff=lfs merge=lfs -text
+client/**/*.fbx    filter=lfs diff=lfs merge=lfs -text
+client/**/*.png    filter=lfs diff=lfs merge=lfs -text
+client/**/*.wav    filter=lfs diff=lfs merge=lfs -text
