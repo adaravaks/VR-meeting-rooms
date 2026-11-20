@@ -16,17 +16,38 @@ erDiagram
         string статус
     }
     PART["Участие"] {
-        int id_совещания PK,FK
-        int id_пользователя PK,FK
+        int id_участия PK
+        int id_совещания FK
+        int id_пользователя FK
         string роль
-        int последнее_место
     }
     SESSION["Сеанс подключения"] {
         int id_сеанса PK
-        int id_совещания FK
-        int id_пользователя FK
+        int id_участия FK
         time время_входа
         time время_выхода
+    }
+    SEAT["Место"] {
+        int номер_места PK
+        string сторона
+        int ряд_от_экрана
+        bool только_для_организатора
+    }
+    OCC["Занятие места"] {
+        int id_занятия PK
+        int id_сеанса FK
+        int номер_места FK
+        time время_начала
+        time время_окончания
+        string способ_назначения
+    }
+    REQ["Заявка на выступление"] {
+        int id_заявки PK
+        int id_участия FK
+        time время_подачи
+        time время_завершения
+        string исход
+        int id_предоставившего FK
     }
     ITEM["Пункт повестки"] {
         int id_пункта PK
@@ -55,10 +76,14 @@ erDiagram
     USER ||--o{ PART : "участвует"
     MEETING ||--|{ PART : "включает"
     PART ||--o{ SESSION : "подключается"
+    SESSION ||--|{ OCC : "занимает"
+    SEAT ||--o{ OCC : "занимается"
+    PART ||--o{ REQ : "подаёт"
+    PART ||--o{ REQ : "предоставляет слово"
     MEETING ||--|{ ITEM : "содержит"
+    PART ||--o{ ITEM : "докладывает"
     ITEM ||--o{ DECISION : "принимается по"
     PART ||--o{ DECISION : "отвечает за"
-    PART ||--o{ ITEM : "докладывает"
-    MEETING ||--o| PROTOCOL : "оформляется"
     PART ||--o{ DECISION : "фиксирует"
+    MEETING ||--o| PROTOCOL : "оформляется"
     PART ||--o{ PROTOCOL : "утверждает"

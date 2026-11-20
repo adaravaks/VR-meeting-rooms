@@ -1,0 +1,123 @@
+package ru.mirea.vrmeeting;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static ru.mirea.vrmeeting.Fixtures.t;
+
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import ru.mirea.vrmeeting.domain.ConnectionSession;
+import ru.mirea.vrmeeting.domain.Participation;
+import ru.mirea.vrmeeting.domain.SeatOccupation;
+import ru.mirea.vrmeeting.journal.JournalFormatException;
+import ru.mirea.vrmeeting.journal.JournalParser;
+import ru.mirea.vrmeeting.journal.MeetingEvent;
+import ru.mirea.vrmeeting.journal.ParsedJournal;
+import ru.mirea.vrmeeting.room.MeetingRoom;
+
+@DisplayName("Переговорная: события журнала и выбор места (новое требование)")
+class MeetingRoomTest {
+    private static final List<String> HEADER = List.of(
+            "MEETING|Тест|2026-11-19|15:00|15:30",
+            "PARTICIPANT|1|Смирнова А.В.|organizer",
+            "PARTICIPANT|3|Иванов П.Р.|participant",
+            "PARTICIPANT|4|Петрова Е.Н.|participant",
+            "AGENDA|1|1|Пункт|3",
+            "15:00|JOIN|1",
+            "15:00|JOIN|3",
+            "15:01|JOIN|4");
+
+    private MeetingRoom room;
+
+    private MeetingRoom replay(String... events) throws JournalFormatException {
+        List<String> lines = new java.util.ArrayList<>(HEADER);
+        lines.addAll(List.of(events));
+        ParsedJournal journal = new JournalParser().parse(lines);
+        MeetingRoom r = MeetingRoom.standard(journal.meeting());
+        journal.events().forEach(r::dispatch);
+        return r;
+    }
+
+    private String last() {
+        return room.narrative().get(room.narrative().size() - 1);
+    }
+
+    private Participation who(long id) {
+        return room.meeting().participationOf(id).orElseThrow();
+    }
+
+    @BeforeEach
+    void setUp() throws JournalFormatException {
+        room = replay();
+    }
+
+    @Test
+    @DisplayName("участник пересаживается на свободное место; прежнее занятие закрывается")
+    void chooseFreeSeat() throws JournalFormatException {
+        room = replay("15:03|SEAT|4|6");
+        assertEquals("15:03  смена места: Петрова Е.Н. -> место 6, справа, 3-е от экрана (было место 2)", last());
+        List<SeatOccupation> occ = who(4).sessions().get(0).occupations();
+        assertEquals(2, occ.size());
+        assertEquals(t("15:03"), occ.get(0).to());
+        assertEquals(SeatOccupation.Reason.CHOSEN_BY_PARTICIPANT, occ.get(1).reason());
+    }
+
+    @Test
+    @DisplayName("занятое место и место организатора выбрать нельзя")
+    void refusedSeats() throws JournalFormatException {
+        room = replay("15:03|SEAT|4|1", "15:04|SEAT|4|0", "15:05|SEAT|4|9");
+        List<String> n = room.narrative();
+        assertTrue(n.get(3).endsWith("Петрова Е.Н.: место 1, слева, 1-е от экрана занято (Иванов П.Р.)"));
+        assertTrue(n.get(4).endsWith("место во главе стола закреплено за организатором"));
+        assertTrue(n.get(5).endsWith("места 9 в переговорной нет"));
+        assertEquals(1, who(4).sessions().get(0).occupations().size());
+    }
+
+    @Test
+    @DisplayName("после переподключения участник возвращается на выбранное им место")
+    void reconnectReturnsChosenSeat() throws JournalFormatException {
+        room = replay("15:03|SEAT|4|6", "15:10|LEAVE|4", "15:12|JOIN|4");
+        assertTrue(last().endsWith("место 6, справа, 3-е от экрана (прежнее место)"));
+        List<ConnectionSession> sessions = who(4).sessions();
+        assertEquals(2, sessions.size());
+        assertEquals(t("15:10"), sessions.get(0).leftAt());
+    }
+
+    @Test
+    @DisplayName("при отключении заявка снимается и сохраняется с исходом «снята при отключении»")
+    void leaveCancelsRequest() throws JournalFormatException {
+        room = replay("15:05|RAISE|4", "15:06|LEAVE|4");
+        assertTrue(last().endsWith("освобождено место 2; заявка снята, очередь пуста"));
+        assertEquals("снята при отключении", who(4).speakRequests().get(0).outcome().title());
+    }
+
+    @Test
+    @DisplayName("без секретаря решения фиксирует организатор, участник — нет")
+    void decisionRights() throws JournalFormatException {
+        room = replay("15:20|DECISION|3|1|Текст|3|2026-11-26", "15:21|DECISION|1|1|Текст|3|2026-11-26");
+        assertTrue(room.narrative().get(3).endsWith("фиксировать решения может секретарь "
+                + "(или организатор, если секретарь не назначен)"));
+        assertEquals(1, room.meeting().decisions().size());
+    }
+
+    @Test
+    @DisplayName("событие неизвестного участника и неизвестного типа пропускаются с отметкой")
+    void unknownEvents() throws JournalFormatException {
+        room = replay("15:05|JOIN|42", "15:06|DANCE|3");
+        assertEquals("15:05  строка 9: неизвестный участник, событие пропущено", room.narrative().get(3));
+        assertEquals("15:06  строка 10: неизвестное событие DANCE", room.narrative().get(4));
+    }
+
+    @Test
+    @DisplayName("событие SEAT разбирается в неизменяемую запись ChooseSeat")
+    void parserCreatesRecord() throws JournalFormatException {
+        List<String> lines = new java.util.ArrayList<>(HEADER);
+        lines.add("15:03|SEAT|4|6");
+        MeetingEvent e = new JournalParser().parse(lines).events().get(3);
+        assertEquals(new MeetingEvent.ChooseSeat(t("15:03"), 9, 4, 6), e);
+    }
+}
