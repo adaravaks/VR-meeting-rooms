@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import ru.mirea.vrmeeting.domain.ConnectionSession;
 import ru.mirea.vrmeeting.domain.Participation;
+import ru.mirea.vrmeeting.domain.Protocol;
 import ru.mirea.vrmeeting.domain.SeatOccupation;
 import ru.mirea.vrmeeting.journal.JournalFormatException;
 import ru.mirea.vrmeeting.journal.JournalParser;
@@ -99,8 +100,8 @@ class MeetingRoomTest {
     @DisplayName("без секретаря решения фиксирует организатор, участник — нет")
     void decisionRights() throws JournalFormatException {
         room = replay("15:20|DECISION|3|1|Текст|3|2026-11-26", "15:21|DECISION|1|1|Текст|3|2026-11-26");
-        assertTrue(room.narrative().get(3).endsWith("фиксировать решения может секретарь "
-                + "(или организатор, если секретарь не назначен)"));
+        assertTrue(room.narrative().get(3).endsWith("фиксировать решения может секретарь, а в его отсутствие "
+                + "— организатор"));
         assertEquals(1, room.meeting().decisions().size());
     }
 
@@ -110,6 +111,38 @@ class MeetingRoomTest {
         room = replay("15:05|JOIN|42", "15:06|DANCE|3");
         assertEquals("15:05  строка 9: неизвестный участник, событие пропущено", room.narrative().get(3));
         assertEquals("15:06  строка 10: неизвестное событие DANCE", room.narrative().get(4));
+    }
+
+    @Test
+    @DisplayName("после END принимается только утверждение; повторный END не сбрасывает протокол")
+    void onlyApproveAfterEnd() throws JournalFormatException {
+        room = replay("15:10|END|1", "15:11|APPROVE|1", "15:12|DECISION|1|1|Поздно|3|2026-11-26", "15:13|END|1");
+        assertTrue(room.meeting().decisions().isEmpty());
+        assertEquals(Protocol.Status.APPROVED, room.meeting().protocol().orElseThrow().status());
+        assertEquals("15:13  Смирнова А.В.: встреча уже завершена, событие пропущено", last());
+    }
+
+    @Test
+    @DisplayName("события неподключённого участника пропускаются, слово он не получает")
+    void eventsOfDisconnectedParticipant() throws JournalFormatException {
+        room = replay("15:05|LEAVE|4", "15:06|RAISE|4", "15:07|FLOOR|1");
+        assertEquals("15:06  Петрова Е.Н. не подключён(а), событие пропущено", room.narrative().get(4));
+        assertTrue(last().endsWith("организатор предоставляет слово: очередь пуста"));
+    }
+
+    @Test
+    @DisplayName("если секретарь назначен, но не подключён, решение фиксирует организатор")
+    void organizerRecordsWhenSecretaryOffline() throws JournalFormatException {
+        ParsedJournal journal = new JournalParser().parse(List.of(
+                "MEETING|Тест|2026-11-19|15:00|15:30",
+                "PARTICIPANT|1|Смирнова А.В.|organizer",
+                "PARTICIPANT|2|Козлов Д.С.|secretary",
+                "AGENDA|1|1|Пункт|1",
+                "15:00|JOIN|1",
+                "15:05|DECISION|1|1|Решение|1|2026-11-26"));
+        MeetingRoom r = MeetingRoom.standard(journal.meeting());
+        journal.events().forEach(r::dispatch);
+        assertEquals(1, r.meeting().decisions().size());
     }
 
     @Test

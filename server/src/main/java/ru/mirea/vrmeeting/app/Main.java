@@ -28,16 +28,17 @@ public final class Main {
 
     public static void main(String[] args) {
         PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
+        PrintStream err = new PrintStream(System.err, true, StandardCharsets.UTF_8);
         String path = args.length > 0 ? args[0] : "../core/data/meeting_ok.txt";
         long historyUser = args.length > 2 && args[1].equals("--history") ? Long.parseLong(args[2]) : -1;
         try {
             ParsedJournal journal = new JournalParser().parse(Path.of(path));
             out.print(replay(path, journal, historyUser));
         } catch (IOException e) {
-            System.err.println("Ошибка чтения журнала: не удалось открыть файл " + path);
+            err.println("Ошибка чтения журнала: не удалось открыть файл " + path);
             System.exit(1);
         } catch (JournalFormatException e) {
-            System.err.println("Ошибка чтения журнала: " + e.getMessage());
+            err.println("Ошибка чтения журнала: " + e.getMessage());
             System.exit(1);
         }
     }

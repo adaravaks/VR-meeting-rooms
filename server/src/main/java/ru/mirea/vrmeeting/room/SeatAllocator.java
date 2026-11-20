@@ -28,7 +28,8 @@ public class SeatAllocator {
     /** Правила в порядке из схемы алгоритма 1. */
     public static SeatAllocator standard(RoomLayout layout) {
         return new SeatAllocator(layout,
-                List.of(new PreviousSeatRule(), new OrganizerSeatRule(), new FirstFreeSeatRule()));
+                List.of(new PreviousSeatRule(), new OrganizerSeatRule(),
+                        new FirstFreeSeatRule()));
     }
 
     public Optional<Placement> allocate(Participation who) {

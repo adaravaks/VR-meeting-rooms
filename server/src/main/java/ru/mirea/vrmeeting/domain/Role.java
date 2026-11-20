@@ -31,9 +31,9 @@ public enum Role {
         return this == ORGANIZER;
     }
 
-    /** Решения фиксирует секретарь, а если он не назначен — организатор. */
-    public boolean canRecordDecisions(boolean secretaryAssigned) {
-        return this == SECRETARY || (this == ORGANIZER && !secretaryAssigned);
+    /** Решения фиксирует секретарь, а если он не назначен или не подключён — организатор. */
+    public boolean canRecordDecisions(boolean secretaryOnline) {
+        return this == SECRETARY || (this == ORGANIZER && !secretaryOnline);
     }
 
     public static Role fromCode(String code) {

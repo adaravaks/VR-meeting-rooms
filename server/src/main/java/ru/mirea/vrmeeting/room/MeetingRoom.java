@@ -35,7 +35,8 @@ public class MeetingRoom {
     private final List<String> narrative = new ArrayList<>();
     private LocalTime now;
 
-    public MeetingRoom(Meeting meeting, SeatAllocator seats, SpeakQueue queue, ProtocolBuilder protocolBuilder) {
+    public MeetingRoom(Meeting meeting, SeatAllocator seats, SpeakQueue queue,
+                       ProtocolBuilder protocolBuilder) {
         this.meeting = meeting;
         this.seats = seats;
         this.queue = queue;
@@ -48,7 +49,10 @@ public class MeetingRoom {
                 new SpeakQueue(CAPACITY), ProtocolBuilder.standard());
     }
 
-    /** Обработать событие журнала: найти участника и передать событие ему на исполнение. */
+    /**
+     * Обработать событие журнала: найти участника, проверить, что событие допустимо в
+     * текущем состоянии встречи, и передать событие на исполнение.
+     */
     public void dispatch(MeetingEvent event) {
         now = event.time();
         Optional<Participation> actor = meeting.participationOf(event.userId());
@@ -56,13 +60,24 @@ public class MeetingRoom {
             say("строка " + event.line() + ": неизвестный участник, событие пропущено");
             return;
         }
-        event.applyTo(this, actor.get());
+        Participation who = actor.get();
+        boolean ended = meeting.protocol().isPresent();
+        if (ended && !event.allowedAfterEnd()) {
+            say(who.name() + ": встреча уже завершена, событие пропущено");
+            return;
+        }
+        if (!ended && event.requiresConnection() && who.openSession().isEmpty()) {
+            say(who.name() + " не подключён(а), событие пропущено");
+            return;
+        }
+        event.applyTo(this, who);
     }
 
     public void join(Participation who) {
         meeting.markStarted(now);
         if (who.openSession().isPresent()) {
-            say(who.name() + " уже подключён(а), " + who.currentSeat().map(Seat::describe).orElse("без места"));
+            say(who.name() + " уже подключён(а), "
+                    + who.currentSeat().map(Seat::describe).orElse("без места"));
             return;
         }
         Optional<SeatAllocator.Placement> placement = seats.allocate(who);
@@ -88,7 +103,8 @@ public class MeetingRoom {
         session.get().close(now);
         boolean wasInQueue = queue.withdraw(who, now, SpeakRequest.Outcome.CANCELLED_ON_LEAVE);
         queue.stopSpeaking(who);
-        say("отключение: " + who.name() + ", освобождено место " + seat.map(Seat::number).orElse(-1)
+        say("отключение: " + who.name() + ", освобождено место "
+                + seat.map(Seat::number).orElse(-1)
                 + (wasInQueue ? "; заявка снята, " + queueText() : ""));
     }
 
@@ -128,9 +144,10 @@ public class MeetingRoom {
 
     public void raiseHand(Participation who) {
         switch (queue.raise(who, now)) {
-            case OK -> say(who.name() + " поднимает руку: позиция " + queue.position(who) + "; " + queueText());
-            case ALREADY_IN_QUEUE -> say(who.name() + " уже в очереди (позиция " + queue.position(who)
-                    + "), повторная заявка не создана");
+            case OK -> say(who.name() + " поднимает руку: позиция " + queue.position(who)
+                    + "; " + queueText());
+            case ALREADY_IN_QUEUE -> say(who.name() + " уже в очереди (позиция "
+                    + queue.position(who) + "), повторная заявка не создана");
             case IS_SPEAKER -> say(who.name() + " уже выступает, заявка не нужна");
             case QUEUE_FULL -> say("очередь заполнена, заявка " + who.name() + " отклонена");
         }
@@ -151,10 +168,11 @@ public class MeetingRoom {
                 () -> say("организатор предоставляет слово: очередь пуста"));
     }
 
-    public void recordDecision(Participation who, Integer itemId, String text, long responsibleId,
-                               String deadline, int line) {
-        if (!who.role().canRecordDecisions(meeting.hasSecretary())) {
-            say(who.name() + ": фиксировать решения может секретарь (или организатор, если секретарь не назначен)");
+    public void recordDecision(Participation who, Integer itemId, String text,
+                               long responsibleId, String deadline, int line) {
+        if (!who.role().canRecordDecisions(meeting.secretaryOnline())) {
+            say(who.name()
+                    + ": фиксировать решения может секретарь, а в его отсутствие — организатор");
             return;
         }
         if (itemId == null) {
@@ -185,7 +203,8 @@ public class MeetingRoom {
         }
         switch (protocol.get().approve(who)) {
             case OK -> say("протокол утверждён: " + who.name());
-            case NOT_ORGANIZER -> say(who.name() + ": утвердить протокол может только организатор");
+            case NOT_ORGANIZER ->
+                    say(who.name() + ": утвердить протокол может только организатор");
             case HAS_ERRORS -> say("утверждение отклонено: в протоколе есть ошибки");
             case ALREADY_APPROVED -> say("протокол уже утверждён");
         }
@@ -200,7 +219,8 @@ public class MeetingRoom {
         if (order.isEmpty()) {
             return "очередь пуста";
         }
-        return "очередь: " + order.stream().map(Participation::name).collect(Collectors.joining(", "));
+        return "очередь: "
+                + order.stream().map(Participation::name).collect(Collectors.joining(", "));
     }
 
     private void say(String text) {

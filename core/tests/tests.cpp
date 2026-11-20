@@ -1,8 +1,11 @@
 // tests.cpp — автоматические проверки алгоритмов (без внешних библиотек).
 // Запуск: ctest (или напрямую программа meeting_tests).
+#include <cstdio>
+#include <fstream>
 #include <iostream>
 #include <string>
 
+#include "meeting_log.h"
 #include "protocol.h"
 #include "seating.h"
 #include "speak_queue.h"
@@ -64,20 +67,20 @@ static void testQueue() {
     initQueue(q);
     CHECK(giveFloor(q) == NO_SPEAKER,
           "при пустой очереди слово никому не предоставляется");
-    CHECK(raiseHand(q, 3) == RAISE_OK && raiseHand(q, 4) == RAISE_OK &&
-              raiseHand(q, 5) == RAISE_OK,
-          "три участника поднимают руку");
+    CHECK(raiseHand(q, 3) == RAISE_OK, "первый участник поднимает руку");
+    CHECK(raiseHand(q, 4) == RAISE_OK, "второй участник поднимает руку");
+    CHECK(raiseHand(q, 5) == RAISE_OK, "третий участник поднимает руку");
     CHECK(raiseHand(q, 4) == RAISE_ALREADY_IN_QUEUE, "повторная заявка не дублируется");
     CHECK(queuePosition(q, 5) == 3, "позиция участника в очереди определяется верно");
     CHECK(giveFloor(q) == 3, "слово получает первый поднявший руку");
     CHECK(raiseHand(q, 3) == RAISE_IS_SPEAKER, "выступающий не может встать в очередь");
-    CHECK(lowerHand(q, 4) && queuePosition(q, 5) == 1,
-          "опущенная рука удаляется, порядок сохраняется");
+    CHECK(lowerHand(q, 4), "опущенная рука удаляется из очереди");
+    CHECK(queuePosition(q, 5) == 1, "после удаления порядок очереди сохраняется");
     CHECK(!lowerHand(q, 4), "повторное опускание руки ничего не меняет");
     for (int id = 10; id < 17; ++id) raiseHand(q, id);
     CHECK(raiseHand(q, 99) == RAISE_QUEUE_FULL, "переполнение очереди обрабатывается");
-    CHECK(giveFloor(q) == 5 && giveFloor(q) == 10,
-          "кольцевой буфер сохраняет порядок FIFO");
+    CHECK(giveFloor(q) == 5, "слово получает следующий по порядку (FIFO)");
+    CHECK(giveFloor(q) == 10, "кольцевой буфер сохраняет порядок FIFO после переноса");
 }
 
 static MeetingData sampleMeeting() {
@@ -114,12 +117,12 @@ static void testProtocol() {
     Protocol p = buildProtocol(m);
     CHECK(m.agenda[p.itemOrder[0]].title == "Первый пункт",
           "пункты выводятся в порядке повестки");
-    CHECK(p.errorCount == 0 && p.issues.size() == 1,
-          "пункт без решения даёт предупреждение, а не ошибку");
+    CHECK(p.issues.size() == 1, "пункт без решения даёт замечание");
+    CHECK(p.errorCount == 0, "это замечание – предупреждение, а не ошибка");
     CHECK(approveProtocol(p, m, 2) == APPROVE_NOT_ORGANIZER,
           "секретарь не может утвердить протокол");
-    CHECK(approveProtocol(p, m, 1) == APPROVE_OK && p.status == PROTOCOL_APPROVED,
-          "организатор утверждает протокол");
+    CHECK(approveProtocol(p, m, 1) == APPROVE_OK, "организатор утверждает протокол");
+    CHECK(p.status == PROTOCOL_APPROVED, "статус протокола – «утверждён»");
 
     MeetingData bad = sampleMeeting();
     bad.decisions.push_back({10, "Нанять тестировщика", 9, "2026-10-01", 2, 630});
@@ -130,6 +133,97 @@ static void testProtocol() {
           "протокол с ошибками не утверждается");
 }
 
+// ---- Чтение и воспроизведение журнала (по замечаниям рецензии) ----
+
+static bool loadText(const std::string& text, MeetingData& m,
+                     std::vector<LogEvent>& ev) {
+    const char* path = "test_journal.tmp";
+    {
+        std::ofstream out(path, std::ios::binary);
+        out << text;
+    }
+    std::string error;
+    bool ok = loadMeetingLog(path, m, ev, error);
+    std::remove(path);
+    return ok;
+}
+
+static const std::string kHeader =
+    "MEETING|Тест|2026-10-20|10:00|11:00\n"
+    "PARTICIPANT|1|Организатор|organizer\n"
+    "PARTICIPANT|2|Секретарь|secretary\n"
+    "PARTICIPANT|3|Участник|participant\n"
+    "AGENDA|1|1|Пункт|1\n";
+
+static bool loadFails(const std::string& text) {
+    MeetingData m;
+    std::vector<LogEvent> ev;
+    return !loadText(text, m, ev);
+}
+
+static ReplayResult replayText(const std::string& events, MeetingData& m) {
+    std::vector<LogEvent> ev;
+    loadText(kHeader + events, m, ev);
+    return replayMeeting(m, ev);
+}
+
+static bool logHas(const ReplayResult& r, const std::string& text) {
+    for (const std::string& line : r.log) {
+        if (line.find(text) != std::string::npos) return true;
+    }
+    return false;
+}
+
+static void testLog() {
+    std::cout << "Чтение журнала\n";
+    CHECK(loadFails(kHeader + "PARTICIPANT|99999999999|Х|participant\n"),
+          "идентификатор вне диапазона int отклоняется без аварийного завершения");
+    CHECK(loadFails(kHeader + "PARTICIPANT|0|Ноль|participant\n"),
+          "идентификатор 0 отклоняется");
+    CHECK(loadFails(kHeader + "PARTICIPANT|3|Дубль|participant\n"),
+          "повторный идентификатор участника отклоняется");
+    CHECK(loadFails("MEETING|Тест|2026-13-99|10:00|11:00\n"),
+          "неверная дата совещания отклоняется");
+    CHECK(loadFails("MEETING|Тест|2026-10-20|25:00|11:00\n"),
+          "неверное время совещания отклоняется");
+    CHECK(loadFails(kHeader + "10:05|JOIN|1\n10:00|JOIN|3\n"),
+          "события не в хронологическом порядке отклоняются");
+    CHECK(!isValidDate("2026-02-31"), "дата 31 февраля неверна");
+    CHECK(isValidDate("2028-02-29"), "29 февраля високосного года – верная дата");
+}
+
+static void testReplay() {
+    std::cout << "Воспроизведение журнала\n";
+    MeetingData m1;
+    ReplayResult r1 = replayText(
+        "10:00|JOIN|1\n10:00|JOIN|3\n10:05|JOIN|3\n10:10|LEAVE|3\n11:00|END|1\n", m1);
+    CHECK(m1.sessions.size() == 2,
+          "повторный JOIN без LEAVE не открывает второй сеанс");
+    CHECK(r1.protocol.attendance[2].minutes == 10,
+          "присутствие считается по фактическому сеансу (10 мин, а не 60)");
+
+    MeetingData m2;
+    ReplayResult r2 = replayText(
+        "10:00|JOIN|1\n10:00|JOIN|2\n10:30|END|1\n10:31|APPROVE|1\n"
+        "10:32|DECISION|2|1|Поздно|1|2026-10-30\n10:33|END|1\n",
+        m2);
+    CHECK(m2.decisions.empty(), "после END решения не принимаются");
+    CHECK(r2.protocol.status == PROTOCOL_APPROVED,
+          "повторный END не сбрасывает утверждённый протокол");
+
+    MeetingData m3;
+    ReplayResult r3 =
+        replayText("10:00|JOIN|1\n10:01|LEAVE|3\n10:02|RAISE|3\n10:03|FLOOR|1\n", m3);
+    CHECK(!logHas(r3, "место -1"),
+          "LEAVE без JOIN не освобождает несуществующее место");
+    CHECK(logHas(r3, "очередь пуста"), "неподключённый участник не встаёт в очередь");
+
+    MeetingData m4;
+    replayText("10:00|JOIN|1\n10:05|DECISION|1|1|Решение|1|2026-10-30\n", m4);
+    CHECK(m4.decisions.size() == 1,
+          "если секретарь не подключён, решение фиксирует организатор");
+}
+
 int main() {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
@@ -137,6 +231,8 @@ int main() {
     testSeating();
     testQueue();
     testProtocol();
+    testLog();
+    testReplay();
     std::cout << "\nИтого: пройдено " << g_passed << ", не пройдено " << g_failed
               << "\n";
     return g_failed == 0 ? 0 : 1;

@@ -51,5 +51,7 @@ public class ConnectionSession {
     public Participation participation() { return participation; }
     public LocalTime joinedAt() { return joinedAt; }
     public LocalTime leftAt() { return leftAt; }
-    public List<SeatOccupation> occupations() { return Collections.unmodifiableList(occupations); }
+    public List<SeatOccupation> occupations() {
+        return Collections.unmodifiableList(occupations);
+    }
 }

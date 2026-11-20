@@ -58,8 +58,10 @@ public class Meeting {
         return agenda.stream().filter(a -> a.id() == itemId).findFirst();
     }
 
-    public boolean hasSecretary() {
-        return participations.stream().anyMatch(p -> p.role() == Role.SECRETARY);
+    /** Секретарь назначен и сейчас подключён. */
+    public boolean secretaryOnline() {
+        return participations.stream()
+                .anyMatch(p -> p.role() == Role.SECRETARY && p.openSession().isPresent());
     }
 
     public Optional<Participation> withRole(Role role) {

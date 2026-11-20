@@ -29,7 +29,8 @@ public class ProtocolBuilder {
 
     public static ProtocolBuilder standard() {
         return new ProtocolBuilder(new AttendanceCalculator(50),
-                List.of(new DecisionTextCheck(), new ResponsibleIsParticipantCheck(), new DeadlineCheck()),
+                List.of(new DecisionTextCheck(), new ResponsibleIsParticipantCheck(),
+                        new DeadlineCheck()),
                 List.of(new ItemsWithoutDecisionCheck()));
     }
 

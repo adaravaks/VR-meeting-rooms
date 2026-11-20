@@ -13,10 +13,12 @@ public class DeadlineCheck implements DecisionCheck {
     @Override
     public Optional<Issue> check(Decision decision, AgendaItem item, Meeting meeting) {
         if (decision.deadline() == null) {
-            return Optional.of(Issue.error(DecisionCheck.label(decision) + ": срок не указан или указан неверно"));
+            return Optional.of(Issue.error(
+                    DecisionCheck.label(decision) + ": срок не указан или указан неверно"));
         }
         if (decision.deadline().isBefore(meeting.date())) {
-            return Optional.of(Issue.error(DecisionCheck.label(decision) + ": срок раньше даты совещания"));
+            return Optional.of(Issue.error(
+                    DecisionCheck.label(decision) + ": срок раньше даты совещания"));
         }
         return Optional.empty();
     }

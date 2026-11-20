@@ -60,3 +60,4 @@ int parseTime(const std::string& hhmm);  // -1 при ошибке формат�
 std::string formatTime(int minutes);
 const char* roleName(Role role);
 int findParticipant(const MeetingData& m, int participantId);  // индекс или -1
+bool isValidDate(const std::string& iso);  // ГГГГ-ММ-ДД с учётом числа дней в месяце

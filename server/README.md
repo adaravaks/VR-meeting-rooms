@@ -24,7 +24,7 @@
 
 ```
 cd server
-mvn test                      # 31 автоматическая проверка (JUnit 5)
+mvn test                      # 40 автоматических проверок (JUnit 5)
 mvn package
 java -jar target/meeting-server-0.3.0.jar ../core/data/meeting_ok.txt
 java -jar target/meeting-server-0.3.0.jar ../core/data/meeting_ok.txt --history 4

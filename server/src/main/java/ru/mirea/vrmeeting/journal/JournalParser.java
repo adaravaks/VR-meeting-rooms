@@ -63,17 +63,24 @@ public class JournalParser {
                     if (f.length < 5) {
                         throw new JournalFormatException(where + "MEETING|тема|дата|начало|окончание");
                     }
-                    try {
-                        meeting = new Meeting(nextMeetingId++, f[1], LocalDate.parse(f[2]),
-                                LocalTime.parse(f[3]), LocalTime.parse(f[4]));
-                    } catch (DateTimeParseException e) {
-                        throw new JournalFormatException(where + "дата ГГГГ-ММ-ДД, время ЧЧ:ММ");
+                    LocalDate date = parseDate(f[2]);
+                    LocalTime start = parseTime(f[3]);
+                    LocalTime end = parseTime(f[4]);
+                    if (date == null || start == null || end == null || !start.isBefore(end)) {
+                        throw new JournalFormatException(where + "неверная дата или время совещания");
                     }
+                    meeting = new Meeting(nextMeetingId++, f[1], date, start, end);
                 }
                 case "PARTICIPANT" -> {
                     long id = f.length < 4 ? -1 : toLong(f[1], -1);
                     if (id < 0 || meeting == null) {
                         throw new JournalFormatException(where + "PARTICIPANT|id|ФИО|роль");
+                    }
+                    if (id == 0) {
+                        throw new JournalFormatException(where + "идентификатор участника должен быть больше 0");
+                    }
+                    if (meeting.participationOf(id).isPresent()) {
+                        throw new JournalFormatException(where + "участник с идентификатором " + f[1] + " уже указан");
                     }
                     meeting.addParticipant(new User(id, f[2]), Role.fromCode(f[3]));
                 }
@@ -84,7 +91,13 @@ public class JournalParser {
                     }
                     meeting.addAgendaItem((int) toLong(f[1], -1), (int) toLong(f[2], -1), f[3], toLong(f[4], -1));
                 }
-                default -> events.add(event(f, lineNo, where));
+                default -> {
+                    MeetingEvent e = event(f, lineNo, where);
+                    if (!events.isEmpty() && e.time().isBefore(events.get(events.size() - 1).time())) {
+                        throw new JournalFormatException(where + "события должны идти в хронологическом порядке");
+                    }
+                    events.add(e);
+                }
             }
         }
         if (meeting == null) {
@@ -113,6 +126,14 @@ public class JournalParser {
         return new MeetingEvent.RecordDecision(t, n, u, (int) toLong(f[3], -1), f[4], toLong(f[5], 0), f[6]);
     }
 
+    private static LocalDate parseDate(String s) {
+        try {
+            return LocalDate.parse(s);       // строгая проверка: 2026-02-31 — ошибка
+        } catch (DateTimeParseException e) {
+            return null;
+        }
+    }
+
     private static LocalTime parseTime(String s) {
         if (!s.matches("\\d\\d:\\d\\d")) {
             return null;
@@ -128,7 +149,15 @@ public class JournalParser {
         return index < f.length ? f[index] : "";
     }
 
+    /** Неотрицательное целое; слишком большое число считается ошибкой, а не исключением. */
     private static long toLong(String s, long fallback) {
-        return s.matches("\\d+") ? Long.parseLong(s) : fallback;
+        if (!s.matches("\\d+")) {
+            return fallback;
+        }
+        try {
+            return Long.parseLong(s);
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 }

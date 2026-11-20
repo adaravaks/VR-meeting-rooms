@@ -1,6 +1,7 @@
 // meeting_log.cpp — чтение журнала событий и воспроизведение совещания.
 #include "meeting_log.h"
 
+#include <charconv>
 #include <fstream>
 #include <sstream>
 
@@ -18,12 +19,17 @@ std::vector<std::string> split(const std::string& line, char sep) {
     return parts;
 }
 
+// Целое неотрицательное число без знака; число вне диапазона int считается ошибкой
+// (std::stoi в этом случае бросал исключение и программа завершалась аварийно).
 bool toInt(const std::string& s, int& out) {
     if (s.empty()) return false;
     for (char c : s) {
         if (c < '0' || c > '9') return false;
     }
-    out = std::stoi(s);
+    int value = 0;
+    auto [end, ec] = std::from_chars(s.data(), s.data() + s.size(), value);
+    if (ec != std::errc() || end != s.data() + s.size()) return false;
+    out = value;
     return true;
 }
 
@@ -56,9 +62,19 @@ std::string queueText(const MeetingData& m, const SpeakQueue& q) {
     return s;
 }
 
-bool hasSecretary(const MeetingData& m) {
+// Секретарь назначен и сейчас подключён (сидит за столом).
+bool secretaryOnline(const MeetingData& m, const SeatMap& seats) {
     for (const Participant& p : m.participants) {
-        if (p.role == ROLE_SECRETARY) return true;
+        if (p.role == ROLE_SECRETARY && findSeat(seats, p.id) >= 0) return true;
+    }
+    return false;
+}
+
+bool isKnownEvent(const std::string& type) {
+    static const char* const kTypes[] = {"JOIN",  "LEAVE",    "RAISE", "LOWER",
+                                         "FLOOR", "DECISION", "END",   "APPROVE"};
+    for (const char* t : kTypes) {
+        if (type == t) return true;
     }
     return false;
 }
@@ -102,10 +118,23 @@ bool loadMeetingLog(const std::string& path, MeetingData& m,
             m.date = f[2];
             m.plannedStartMin = parseTime(f[3]);
             m.plannedEndMin = parseTime(f[4]);
+            if (!isValidDate(m.date) || m.plannedStartMin < 0 ||
+                m.plannedEndMin <= m.plannedStartMin) {
+                error = where + "неверная дата или время совещания";
+                return false;
+            }
         } else if (f[0] == "PARTICIPANT") {
             Participant p;
             if (f.size() < 4 || !toInt(f[1], p.id)) {
                 error = where + "PARTICIPANT|id|ФИО|роль";
+                return false;
+            }
+            if (p.id <= 0) {  // 0 занят маркерами FREE_SEAT и NO_SPEAKER
+                error = where + "идентификатор участника должен быть больше 0";
+                return false;
+            }
+            if (findParticipant(m, p.id) >= 0) {
+                error = where + "участник с идентификатором " + f[1] + " уже указан";
                 return false;
             }
             p.name = f[2];
@@ -127,6 +156,10 @@ bool loadMeetingLog(const std::string& path, MeetingData& m,
                 error = where + "ожидается ЧЧ:ММ|СОБЫТИЕ|...";
                 return false;
             }
+            if (!events.empty() && e.timeMin < events.back().timeMin) {
+                error = where + "события должны идти в хронологическом порядке";
+                return false;
+            }
             e.type = f[1];
             e.args.assign(f.begin() + 2, f.end());
             e.lineNo = lineNo;
@@ -142,6 +175,7 @@ ReplayResult replayMeeting(MeetingData& m, const std::vector<LogEvent>& events) 
     initSeats(seats);
     SpeakQueue q;
     initQueue(q);
+    bool ended = false;  // после END принимается только APPROVE
 
     for (const LogEvent& e : events) {
         std::string t = formatTime(e.timeMin) + "  ";
@@ -152,9 +186,29 @@ ReplayResult replayMeeting(MeetingData& m, const std::vector<LogEvent>& events) 
             continue;
         }
         Participant& who = m.participants[findParticipant(m, pid)];
+        if (!isKnownEvent(e.type)) {
+            r.log.push_back(t + "строка " + std::to_string(e.lineNo) +
+                            ": неизвестное событие " + e.type);
+            continue;
+        }
+        if (ended && e.type != "APPROVE") {
+            r.log.push_back(t + who.name +
+                            ": встреча уже завершена, событие пропущено");
+            continue;
+        }
+        if (!ended && e.type != "JOIN" && findSeat(seats, pid) < 0) {
+            r.log.push_back(t + who.name + " не подключён(а), событие пропущено");
+            continue;
+        }
 
         if (e.type == "JOIN") {
             if (m.actualStartMin < 0) m.actualStartMin = e.timeMin;
+            int current = findSeat(seats, pid);
+            if (current >= 0) {  // повторный JOIN без LEAVE не открывает второй сеанс
+                r.log.push_back(t + who.name + " уже подключён(а), " +
+                                seatName(current));
+                continue;
+            }
             int seat = assignSeat(seats, pid, who.role, who.lastSeat);
             if (seat == ROOM_FULL) {
                 r.log.push_back(t + who.name + ": свободных мест нет");
@@ -209,12 +263,13 @@ ReplayResult replayMeeting(MeetingData& m, const std::vector<LogEvent>& events) 
             }
         } else if (e.type == "DECISION") {
             bool allowed = who.role == ROLE_SECRETARY ||
-                           (who.role == ROLE_ORGANIZER && !hasSecretary(m));
+                           (who.role == ROLE_ORGANIZER && !secretaryOnline(m, seats));
             Decision d;
             if (!allowed) {
-                r.log.push_back(t + who.name +
-                                ": фиксировать решения может секретарь "
-                                "(или организатор, если секретарь не назначен)");
+                r.log.push_back(
+                    t + who.name +
+                    ": фиксировать решения может секретарь, а в его отсутствие — "
+                    "организатор");
                 continue;
             }
             if (e.args.size() < 5 || !toInt(e.args[1], d.agendaItemId)) {
@@ -236,6 +291,7 @@ ReplayResult replayMeeting(MeetingData& m, const std::vector<LogEvent>& events) 
                                 ": завершить встречу может только организатор");
                 continue;
             }
+            ended = true;
             m.actualEndMin = e.timeMin;
             for (Session& s : m.sessions) {
                 if (s.leaveMin < 0) s.leaveMin = e.timeMin;
@@ -262,9 +318,6 @@ ReplayResult replayMeeting(MeetingData& m, const std::vector<LogEvent>& events) 
                 r.log.push_back(t + "утверждение отклонено: в протоколе есть ошибки");
             else
                 r.log.push_back(t + "протокол уже утверждён");
-        } else {
-            r.log.push_back(t + "строка " + std::to_string(e.lineNo) +
-                            ": неизвестное событие " + e.type);
         }
     }
     return r;

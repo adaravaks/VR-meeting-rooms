@@ -2,7 +2,6 @@
 #include "protocol.h"
 
 #include <algorithm>
-#include <cctype>
 #include <unordered_map>
 
 namespace {
@@ -13,20 +12,6 @@ std::string formatDate(const std::string& iso) {
         return iso;
     }
     return iso.substr(8, 2) + "." + iso.substr(5, 2) + "." + iso.substr(0, 4);
-}
-
-bool isValidDate(const std::string& s) {
-    if (s.size() != 10 || s[4] != '-' || s[7] != '-') {
-        return false;
-    }
-    for (int i = 0; i < 10; ++i) {
-        if (i != 4 && i != 7 && !std::isdigit(static_cast<unsigned char>(s[i]))) {
-            return false;
-        }
-    }
-    int month = std::stoi(s.substr(5, 2));
-    int day = std::stoi(s.substr(8, 2));
-    return month >= 1 && month <= 12 && day >= 1 && day <= 31;
 }
 
 std::string participantName(const MeetingData& m, int id) {
@@ -191,10 +176,10 @@ std::string formatProtocol(const Protocol& p, const MeetingData& m) {
     for (int k = 0; k < 3; ++k) {
         std::string block;
         int n = 0;
-        for (size_t i = 0; i < p.attendance.size(); ++i) {
-            const AttendanceRecord& r = p.attendance[i];
+        for (const AttendanceRecord& r : p.attendance) {
             if (r.status != kinds[k]) continue;
-            const Participant& who = m.participants[i];
+            const Participant& who =
+                m.participants[findParticipant(m, r.participantId)];
             block += "  " + std::to_string(++n) + ". " + who.name + " (" +
                      roleName(who.role) + ")";
             if (kinds[k] != ATT_ABSENT)

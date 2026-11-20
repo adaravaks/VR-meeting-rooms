@@ -47,6 +47,27 @@ const char* roleName(Role role) {
     }
 }
 
+bool isValidDate(const std::string& s) {
+    if (s.size() != 10 || s[4] != '-' || s[7] != '-') {
+        return false;
+    }
+    for (int i = 0; i < 10; ++i) {
+        if (i != 4 && i != 7 && !std::isdigit(static_cast<unsigned char>(s[i]))) {
+            return false;
+        }
+    }
+    int year = std::stoi(s.substr(0, 4));  // не более четырёх цифр — переполнения нет
+    int month = std::stoi(s.substr(5, 2));
+    int day = std::stoi(s.substr(8, 2));
+    if (month < 1 || month > 12 || day < 1) {
+        return false;
+    }
+    const int days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    bool leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    int limit = days[month - 1] + (month == 2 && leap ? 1 : 0);
+    return day <= limit;
+}
+
 int findParticipant(const MeetingData& m, int participantId) {
     for (int i = 0; i < static_cast<int>(m.participants.size()); ++i) {
         if (m.participants[i].id == participantId) {
