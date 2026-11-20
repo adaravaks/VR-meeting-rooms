@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant M as Main
+    participant R as MeetingRoom
+    participant Mt as Meeting
+    participant E as Join (MeetingEvent)
+    participant A as SeatAllocator
+    participant Ru as SeatRule
+    participant P as Participation
+    participant S as ConnectionSession
+    M->>R: dispatch(event)
+    R->>Mt: participationOf(userId)
+    Mt-->>R: Participation
+    R->>E: applyTo(room, participation)
+    E->>R: join(participation)
+    R->>A: allocate(participation)
+    loop правила по порядку, пока место не выбрано
+        A->>Ru: choose(participation, layout, isFree)
+        Ru-->>A: Optional#lt;Seat#gt;
+    end
+    A-->>R: Placement(seat, reason)
+    R->>P: openSession(time)
+    P-->>R: ConnectionSession
+    R->>S: occupy(seat, time, reason)
+    R->>R: say("подключение: ... -> место ...")

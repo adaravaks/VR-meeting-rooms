@@ -1,0 +1,49 @@
+classDiagram
+    direction TB
+    class ProtocolBuilder {
+        +standard()$ ProtocolBuilder
+        +build(Meeting) Protocol
+    }
+    class AttendanceCalculator {
+        -int presencePercent
+        +calculate(Meeting) List~AttendanceRecord~
+    }
+    class DecisionCheck {
+        <<interface>>
+        +check(Decision, AgendaItem, Meeting) Optional~Issue~
+    }
+    class DecisionTextCheck
+    class ResponsibleIsParticipantCheck
+    class DeadlineCheck
+    class ItemCheck {
+        <<interface>>
+        +check(AgendaItem, List~Decision~) Optional~Issue~
+    }
+    class ItemsWithoutDecisionCheck
+    class ProtocolFormatter {
+        +format(Protocol, Meeting) String
+    }
+    class MeetingRepository {
+        <<interface>>
+        +save(Meeting)
+        +findById(long) Optional~Meeting~
+        +findByParticipant(long) List~Meeting~
+    }
+    class InMemoryMeetingRepository {
+        -Map~Long, Meeting~ meetings
+    }
+    class ParticipantHistory {
+        +describe(long meetingId, long userId) Optional~String~
+    }
+    ProtocolBuilder "1" *-- "1" AttendanceCalculator
+    ProtocolBuilder "1" o-- "1..*" DecisionCheck
+    ProtocolBuilder "1" o-- "0..*" ItemCheck
+    DecisionCheck <|.. DecisionTextCheck
+    DecisionCheck <|.. ResponsibleIsParticipantCheck
+    DecisionCheck <|.. DeadlineCheck
+    ItemCheck <|.. ItemsWithoutDecisionCheck
+    ProtocolBuilder ..> Protocol : создаёт
+    ProtocolFormatter ..> Protocol : выводит
+    MeetingRepository <|.. InMemoryMeetingRepository
+    ParticipantHistory --> "1" MeetingRepository
+    MeetingRepository ..> Meeting : хранит

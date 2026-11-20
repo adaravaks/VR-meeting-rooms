@@ -1,0 +1,93 @@
+classDiagram
+    direction TB
+    class MeetingRoom {
+        +CAPACITY = 8$
+        -List~String~ narrative
+        +standard(Meeting)$ MeetingRoom
+        +dispatch(MeetingEvent)
+        +join(Participation)
+        +leave(Participation)
+        +chooseSeat(Participation, int)
+        +raiseHand(Participation)
+        +lowerHand(Participation)
+        +giveFloor(Participation)
+        +recordDecision(...)
+        +end(Participation)
+        +approve(Participation)
+    }
+    class SeatAllocator {
+        -Map~Integer, Participation~ occupied
+        +standard(RoomLayout)$ SeatAllocator
+        +allocate(Participation) Optional~Placement~
+        +isFree(Seat) boolean
+        +take(Seat, Participation)
+        +release(Seat)
+    }
+    class SeatRule {
+        <<interface>>
+        +choose(Participation, RoomLayout, Predicate~Seat~) Optional~Seat~
+        +reason() Reason
+    }
+    class PreviousSeatRule
+    class OrganizerSeatRule
+    class FirstFreeSeatRule
+    class SpeakQueue {
+        -int capacity
+        -LinkedHashMap~Long, SpeakRequest~ waiting
+        -Participation currentSpeaker
+        +raise(Participation, LocalTime) RaiseResult
+        +withdraw(Participation, LocalTime, Outcome) boolean
+        +giveFloor(Participation, LocalTime) Optional~Participation~
+        +position(Participation) int
+    }
+    class MeetingEvent {
+        <<sealed interface>>
+        +time() LocalTime
+        +line() int
+        +userId() long
+        +applyTo(MeetingRoom, Participation)
+        +requiresConnection() boolean
+        +allowedAfterEnd() boolean
+    }
+    class Join {
+        <<record>>
+    }
+    class ChooseSeat {
+        <<record>>
+        int seatNumber
+    }
+    class RecordDecision {
+        <<record>>
+        Integer itemId
+        String text
+        long responsibleId
+        String deadline
+    }
+    class JournalParser {
+        -Map~String, EventFactory~ FACTORIES$
+        +parse(Path) ParsedJournal
+        +parse(List~String~) ParsedJournal
+    }
+    class ParsedJournal {
+        <<record>>
+        Meeting meeting
+        List~MeetingEvent~ events
+    }
+    MeetingRoom --> "1" Meeting
+    MeetingRoom "1" *-- "1" SeatAllocator
+    MeetingRoom "1" *-- "1" SpeakQueue
+    MeetingRoom --> "1" ProtocolBuilder
+    SeatAllocator --> "1" RoomLayout
+    SeatAllocator "1" o-- "1..*" SeatRule : правила по порядку
+    SeatRule <|.. PreviousSeatRule
+    SeatRule <|.. OrganizerSeatRule
+    SeatRule <|.. FirstFreeSeatRule
+    SpeakQueue --> "0..*" SpeakRequest : ожидающие заявки
+    MeetingEvent <|.. Join
+    MeetingEvent <|.. ChooseSeat
+    MeetingEvent <|.. RecordDecision
+    JournalParser ..> MeetingEvent : создаёт
+    JournalParser ..> ParsedJournal : создаёт
+    ParsedJournal --> Meeting
+    MeetingEvent ..> MeetingRoom : вызывает действие
+    note for MeetingEvent "Ещё 7 записей того же вида:<br>Leave, RaiseHand, LowerHand,<br>GiveFloor, End, Approve, Unknown"

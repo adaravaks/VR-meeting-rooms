@@ -1,0 +1,114 @@
+classDiagram
+    direction TB
+    class Meeting {
+        -long id
+        -String topic
+        -LocalDate date
+        -LocalTime actualStart, actualEnd
+        +addParticipant(User, Role) Participation
+        +addAgendaItem(...) AgendaItem
+        +addDecision(Decision)
+        +participationOf(long userId) Optional~Participation~
+        +secretaryOnline() boolean
+        +markStarted(LocalTime)
+        +markEnded(LocalTime)
+        +attachProtocol(Protocol)
+    }
+    class User {
+        <<record>>
+        long id
+        String fullName
+    }
+    class Role {
+        <<enumeration>>
+        ORGANIZER
+        SECRETARY
+        PARTICIPANT
+        +canGiveFloor() boolean
+        +canRecordDecisions(boolean) boolean
+        +canApproveProtocol() boolean
+    }
+    class Participation {
+        +openSession(LocalTime) ConnectionSession
+        +closeOpenSession(LocalTime)
+        +currentSeat() Optional~Seat~
+        +lastSeat() Optional~Seat~
+        +newSpeakRequest(LocalTime) SpeakRequest
+    }
+    class ConnectionSession {
+        -LocalTime joinedAt, leftAt
+        +occupy(Seat, LocalTime, Reason) SeatOccupation
+        +close(LocalTime)
+        +currentOccupation() Optional~SeatOccupation~
+    }
+    class SeatOccupation {
+        -LocalTime from, to
+        -Reason reason
+        +isActive() boolean
+    }
+    class Seat {
+        <<record>>
+        int number
+        Side side
+        int rowFromScreen
+        boolean organizerOnly
+        +describe() String
+    }
+    class RoomLayout {
+        +standard(int capacity)$ RoomLayout
+        +seats() List~Seat~
+        +seat(int) Optional~Seat~
+    }
+    class SpeakRequest {
+        -LocalTime raisedAt, closedAt
+        -Outcome outcome
+        +grantFloor(Participation, LocalTime)
+        +close(Outcome, LocalTime)
+    }
+    class AgendaItem {
+        <<record>>
+        int id
+        int order
+        String title
+        long speakerUserId
+    }
+    class Decision {
+        -int agendaItemId
+        -String text
+        -long responsibleUserId
+        -LocalDate deadline
+        -LocalTime recordedAt
+    }
+    class Protocol {
+        -Status status
+        +approve(Participation) ApprovalResult
+        +errorCount() long
+        +warningCount() long
+    }
+    class AttendanceRecord {
+        <<record>>
+        long minutes
+        Status status
+    }
+    class Issue {
+        <<record>>
+        Severity severity
+        String text
+    }
+    Meeting "1" *-- "0..*" Participation
+    Meeting "1" *-- "0..*" AgendaItem
+    Meeting "1" *-- "0..*" Decision
+    Meeting "1" *-- "0..1" Protocol
+    Participation "0..*" --> "1" User
+    Participation --> Role : роль
+    Participation "1" *-- "0..*" ConnectionSession
+    Participation "1" *-- "0..*" SpeakRequest
+    ConnectionSession "1" *-- "1..*" SeatOccupation
+    SeatOccupation "0..*" --> "1" Seat
+    RoomLayout "1" *-- "1..*" Seat
+    SpeakRequest --> "0..1" Participation : предоставил слово
+    Decision --> "1" Participation : зафиксировал
+    Protocol "1" *-- "0..*" AttendanceRecord
+    Protocol "1" *-- "0..*" Issue
+    Protocol --> "0..1" Participation : утвердил
+    AttendanceRecord --> "1" Participation
