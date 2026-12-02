@@ -6,19 +6,19 @@ out/
 *.user
 CMakeSettings.json
 
-# Unreal Engine: генерируемые каталоги и файлы
-client/**/Binaries/
-client/**/Intermediate/
-client/**/Saved/
-client/**/DerivedDataCache/
-client/**/.vs/
-client/**/*.sln
-client/**/*.VC.db
 
 # Java (IntelliJ IDEA, Gradle/Maven)
 server/**/build/
 server/**/target/
 server/**/.gradle/
+*.db
+*.db-journal
+server/var*/
+
+# Сквозные проверки (Playwright): результаты прогона и зависимости Node.js
+server/e2e/out/
+server/e2e/node_modules/
+server/e2e/package-lock.json
 .idea/
 *.iml
 

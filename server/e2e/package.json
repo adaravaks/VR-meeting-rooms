@@ -1,0 +1,14 @@
+{
+  "name": "vr-meeting-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Сквозные проверки сервера совещаний в браузерах: экранный режим (4 участника) и VR-режим (эмулятор WebXR)",
+  "scripts": {
+    "meeting": "node meeting-scenario.mjs",
+    "vr": "node vr-scenario.mjs"
+  },
+  "devDependencies": {
+    "iwer": "2.9.2",
+    "playwright": "1.63.0"
+  }
+}

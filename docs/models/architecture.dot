@@ -1,0 +1,35 @@
+digraph A {
+  graph [rankdir=TB, fontname="Liberation Sans", fontsize=11, nodesep=0.3, ranksep=0.45, dpi=200, pad=0.1, compound=true];
+  node [shape=box, style="rounded,filled", fillcolor="#eef2f9", color="#5a6b8c", fontname="Liberation Sans", fontsize=10, margin="0.12,0.06"];
+  edge [fontname="Liberation Sans", fontsize=9, color="#444444"];
+
+  subgraph cluster_browser {
+    label=<<B>Браузер участника</B> (2–8 человек; экран компьютера или VR-шлем)>; style="rounded"; color="#8899bb";
+    lobby [label="Лобби: index.html, lobby.js\nсоздание совещания, вход по коду, выбор аватара"];
+    room  [label="Переговорная: room.html, room.js\nThree.js — сцена, аватары, экран слайдов, указка\nWebXR — VR-режим, контроллеры"];
+    voice [label="voice.js\nWebRTC — голос, «нажать и говорить»\nWeb Audio — PannerNode (HRTF)"];
+    lobby -> room [label=" токен участника"];
+    room -> voice [dir=none];
+  }
+
+  subgraph cluster_server {
+    label=<<B>Сервер совещаний</B> (Java 17, один процесс)>; style="rounded"; color="#8899bb";
+    web  [label="web: WebServer, Json\nREST API, поток Server-Sent Events, раздача клиента"];
+    live [label="live: LiveMeetingService, LiveMeeting\nвход по коду, проверка данных, права ролей,\nразрыв связи, рассылка состояния"];
+    core [label="room, protocol, domain (глава 3)\nалгоритмы 1–3, объекты предметной области"];
+    st   [label="storage: SqliteMeetingRepository,\nSqliteUserRepository, Database"];
+    jw   [label="JournalWriter"];
+    web -> live -> core;
+    live -> st; live -> jw;
+  }
+
+  db  [shape=cylinder, fillcolor="#f3efe2", color="#8c7a4a", label="SQLite\nvar/meetings.db\n10 таблиц"];
+  log [shape=note, fillcolor="#f3efe2", color="#8c7a4a", label="Журнал событий\nvar/journals/meeting-N.txt"];
+  cpp [label="core/meeting_demo (C++) и Main (Java)\nвоспроизведение журнала, сверка протокола"];
+
+  room -> web [label=" действия: POST /api/live/action\n позы, указка, слайды", lhead=cluster_server];
+  web -> room [label=" состояние встречи, позы,\n сигналы WebRTC (SSE)", ltail=cluster_server, style=dashed];
+  voice -> voice [label=" голос напрямую\n между браузерами", style=dotted];
+  st -> db;
+  jw -> log -> cpp;
+}
