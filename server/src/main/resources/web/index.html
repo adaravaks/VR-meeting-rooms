@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Виртуальные совещания</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>Виртуальные совещания</h1>
+  <p class="muted">Учебный прототип: переговорная на 2–8 человек с голосовой связью, очередью на выступление и протоколом.</p>
+  <div class="grid">
+    <section class="card" id="join">
+      <h2>Войти по коду приглашения</h2>
+      <div class="row"><input id="code" placeholder="Например, K7Q2MX" autocomplete="off"><button class="fit" id="find">Найти</button></div>
+      <div id="joinForm" hidden>
+        <p id="meetingTitle"></p>
+        <label for="who">Кто вы</label>
+        <select id="who"></select>
+        <label>Аватар</label>
+        <div class="swatches" id="swatches"></div>
+        <p><button id="enter">Войти в переговорную</button></p>
+      </div>
+      <div id="joinMsg"></div>
+    </section>
+
+    <section class="card" id="create">
+      <h2>Создать совещание</h2>
+      <label for="topic">Тема</label>
+      <input id="topic" maxlength="200">
+      <div class="row">
+        <div><label for="date">Дата</label><input id="date" type="date"></div>
+        <div><label for="tStart">Начало</label><input id="tStart" type="time" value="10:00"></div>
+        <div><label for="tEnd">Окончание</label><input id="tEnd" type="time" value="11:00"></div>
+      </div>
+      <label>Участники и роли</label>
+      <table><tbody id="people"></tbody></table>
+      <details><summary class="muted">Добавить сотрудника в справочник</summary>
+        <div class="row"><input id="newName" placeholder="ФИО"><input id="newEmail" placeholder="e-mail"><button class="fit secondary" id="addUser">Добавить</button></div>
+      </details>
+      <label>Повестка</label>
+      <div id="agenda"></div>
+      <p><button class="secondary" id="addItem">+ пункт повестки</button></p>
+      <p><button id="createBtn">Создать и получить код</button></p>
+      <div id="createMsg"></div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:16px">
+    <h2>Совещания</h2>
+    <table><thead><tr><th>Тема</th><th>Дата</th><th>Код</th><th>Состояние</th><th></th></tr></thead><tbody id="list"></tbody></table>
+    <pre class="doc" id="doc" hidden></pre>
+  </section>
+</div>
+<script type="module" src="lobby.js"></script>
+</body>
+</html>

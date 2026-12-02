@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Переговорная</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body class="room">
+<div id="scene"></div>
+<div id="crosshair"></div>
+<div id="hud">
+  <div class="card"><h2 id="title">Переговорная</h2><div class="muted" id="me"></div></div>
+  <div class="card"><h2>Участники</h2><ul id="people"></ul></div>
+  <div class="card"><h2>Очередь на выступление</h2><div id="speaker" class="muted"></div><ol id="queue"></ol>
+    <button id="floor" hidden>Предоставить слово следующему</button></div>
+  <div class="card" style="overflow:auto;min-height:0;flex:1 1 auto"><h2>Повестка и решения</h2><div id="agenda"></div>
+    <form id="decisionForm" hidden>
+      <label for="dItem">Пункт</label><select id="dItem"></select>
+      <label for="dText">Решение</label><input id="dText" maxlength="300">
+      <div class="row"><div><label for="dResp">Ответственный</label><select id="dResp"></select></div>
+        <div><label for="dDeadline">Срок</label><input id="dDeadline" type="date" required></div></div>
+      <p><button>Зафиксировать решение</button></p>
+    </form>
+    <div id="slidesBox"><h2 style="margin-top:8px">Слайды</h2>
+      <div class="row"><button class="secondary fit" id="prev">◀</button><span id="slideNo" class="muted">—</span><button class="secondary fit" id="next">▶</button></div>
+      <div id="upload" hidden><label for="files">Загрузить слайды (PNG или JPEG, по порядку имён файлов)</label><input type="file" id="files" accept="image/png,image/jpeg" multiple></div>
+    </div>
+    <h2 style="margin-top:8px">Ход совещания</h2><div id="log"></div>
+  </div>
+  <div class="card" id="help">Мышь с нажатой кнопкой — обзор, W/A/S/D — перемещение, щелчок по креслу — сесть,
+    курсор на экране — указка, удерживать Пробел — говорить, H — поднять/опустить руку.
+    В VR: курок — говорить, кнопка захвата — рука, стик — перемещение.</div>
+</div>
+<div id="controls">
+  <button id="talk">Говорить (Пробел)</button>
+  <button id="hand">Поднять руку (H)</button>
+  <button id="end" hidden>Завершить совещание</button>
+  <button id="leave" class="secondary">Выйти</button>
+</div>
+<div id="toast"></div>
+<div id="protocol" class="card"><h2>Протокол совещания</h2><pre class="doc" id="protocolText"></pre>
+  <p class="row"><button id="approve" class="fit" hidden>Утвердить протокол</button><button id="saveProtocol" class="fit secondary">Сохранить файл</button><button id="closeProtocol" class="fit secondary">Закрыть</button></p></div>
+<div id="start"><div class="card"><h2>Вход в переговорную</h2>
+  <p>Браузер попросит доступ к микрофону. Микрофон включается только пока удерживается Пробел или кнопка «Говорить».</p>
+  <p><button id="go">Войти</button></p><p class="muted" id="startMsg"></p></div></div>
+<script type="module" src="room.js"></script>
+</body>
+</html>
