@@ -11,14 +11,14 @@
 
 #include "meeting_types.h"
 
-const int PRESENCE_PERCENT = 50;  // порог «присутствовал»: не менее 50 % длительности
+constexpr int PRESENCE_PERCENT = 50;  // порог «присутствовал»: не менее 50 % длительности
 
-enum AttendanceStatus { ATT_PRESENT, ATT_PARTIAL, ATT_ABSENT };
+enum class AttendanceStatus { Present, Partial, Absent };
 
 struct AttendanceRecord {
     int participantId = 0;
     int minutes = 0;  // суммарное время в совещании без двойного учёта
-    AttendanceStatus status = ATT_ABSENT;
+    AttendanceStatus status = AttendanceStatus::Absent;
 };
 
 struct ProtocolIssue {
@@ -26,7 +26,7 @@ struct ProtocolIssue {
     std::string text;
 };
 
-enum ProtocolStatus { PROTOCOL_DRAFT, PROTOCOL_APPROVED };
+enum class ProtocolStatus { Draft, Approved };
 
 struct Protocol {
     std::vector<AttendanceRecord> attendance;  // в порядке списка участников
@@ -35,16 +35,11 @@ struct Protocol {
     std::vector<std::vector<int>> decisionsOfItem;
     std::vector<ProtocolIssue> issues;
     int errorCount = 0;
-    ProtocolStatus status = PROTOCOL_DRAFT;
+    ProtocolStatus status = ProtocolStatus::Draft;
     int approvedBy = 0;
 };
 
-enum ApproveResult {
-    APPROVE_OK,
-    APPROVE_NOT_ORGANIZER,
-    APPROVE_HAS_ERRORS,
-    APPROVE_ALREADY_APPROVED
-};
+enum class ApproveResult { Ok, NotOrganizer, HasErrors, AlreadyApproved };
 
 // Шаг 1 алгоритма: присутствие участников с объединением пересекающихся сеансов.
 std::vector<AttendanceRecord> computeAttendance(const MeetingData& m);

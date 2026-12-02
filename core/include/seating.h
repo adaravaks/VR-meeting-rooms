@@ -8,9 +8,9 @@
 
 #include "meeting_types.h"
 
-const int MAX_SEATS = 8;
-const int FREE_SEAT = 0;
-const int ROOM_FULL = -1;
+constexpr int MAX_SEATS = 8;
+constexpr int FREE_SEAT = 0;
+constexpr int ROOM_FULL = -1;
 
 struct SeatMap {
     int occupant[MAX_SEATS];  // идентификатор участника или FREE_SEAT
@@ -26,3 +26,9 @@ int assignSeat(SeatMap& seats, int participantId, Role role, int lastSeat);
 
 // Освобождает место участника. Возвращает освобождённое место или -1.
 int releaseSeat(SeatMap& seats, int participantId);
+
+// Результат выбора места самим участником (событие SEAT).
+enum class ChooseResult { Ok, NoSuchSeat, SameSeat, OrganizerOnly, Taken };
+
+// Пересаживает сидящего участника на выбранное свободное место.
+ChooseResult chooseSeat(SeatMap& seats, int participantId, Role role, int seat);

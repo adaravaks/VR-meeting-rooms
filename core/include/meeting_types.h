@@ -6,13 +6,13 @@
 #include <vector>
 
 // Роль участника в совещании.
-enum Role { ROLE_ORGANIZER, ROLE_SECRETARY, ROLE_PARTICIPANT };
+enum class Role { Organizer, Secretary, Participant };
 
 // Участник совещания (соответствует сущностям «Пользователь» и «Участие»).
 struct Participant {
     int id = 0;
     std::string name;
-    Role role = ROLE_PARTICIPANT;
+    Role role = Role::Participant;
     int lastSeat = -1;  // последнее занятое место (для повторного подключения)
 };
 

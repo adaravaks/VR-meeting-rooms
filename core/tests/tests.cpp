@@ -33,32 +33,47 @@ static void testSeating() {
     std::cout << "Алгоритм 1. Распределение мест\n";
     SeatMap s;
     initSeats(s);
-    CHECK(assignSeat(s, 2, ROLE_PARTICIPANT, -1) == 1,
+    CHECK(assignSeat(s, 2, Role::Participant, -1) == 1,
           "участник получает первое свободное место у экрана (1)");
-    CHECK(assignSeat(s, 1, ROLE_ORGANIZER, -1) == 0,
+    CHECK(assignSeat(s, 1, Role::Organizer, -1) == 0,
           "организатор получает место во главе стола (0)");
-    CHECK(assignSeat(s, 3, ROLE_PARTICIPANT, -1) == 2,
+    CHECK(assignSeat(s, 3, Role::Participant, -1) == 2,
           "следующий участник садится напротив (2)");
-    CHECK(assignSeat(s, 3, ROLE_PARTICIPANT, -1) == 2,
+    CHECK(assignSeat(s, 3, Role::Participant, -1) == 2,
           "повторный запрос не меняет место");
     CHECK(releaseSeat(s, 2) == 1, "отключение освобождает место 1");
-    CHECK(assignSeat(s, 4, ROLE_PARTICIPANT, -1) == 1,
+    CHECK(assignSeat(s, 4, Role::Participant, -1) == 1,
           "новый участник занимает освободившееся место 1");
-    CHECK(assignSeat(s, 2, ROLE_PARTICIPANT, 1) == 3,
+    CHECK(assignSeat(s, 2, Role::Participant, 1) == 3,
           "прежнее место занято — выдаётся следующее свободное");
     releaseSeat(s, 3);
-    CHECK(assignSeat(s, 3, ROLE_PARTICIPANT, 2) == 2,
+    CHECK(assignSeat(s, 3, Role::Participant, 2) == 2,
           "при повторном подключении возвращается прежнее место");
-    for (int id = 10; id < 14; ++id) assignSeat(s, id, ROLE_PARTICIPANT, -1);
-    CHECK(assignSeat(s, 20, ROLE_PARTICIPANT, -1) == ROOM_FULL,
+    for (int id = 10; id < 14; ++id) assignSeat(s, id, Role::Participant, -1);
+    CHECK(assignSeat(s, 20, Role::Participant, -1) == ROOM_FULL,
           "в заполненной переговорной места нет");
     SeatMap e;
     initSeats(e);
-    for (int id = 10; id < 17; ++id) assignSeat(e, id, ROLE_PARTICIPANT, -1);
-    CHECK(assignSeat(e, 30, ROLE_PARTICIPANT, -1) == ROOM_FULL,
+    for (int id = 10; id < 17; ++id) assignSeat(e, id, Role::Participant, -1);
+    CHECK(assignSeat(e, 30, Role::Participant, -1) == ROOM_FULL,
           "место организатора не отдаётся участникам");
-    CHECK(assignSeat(e, 1, ROLE_ORGANIZER, -1) == 0,
+    CHECK(assignSeat(e, 1, Role::Organizer, -1) == 0,
           "организатор садится на зарезервированное место");
+
+    SeatMap c;
+    initSeats(c);
+    assignSeat(c, 1, Role::Organizer, -1);
+    assignSeat(c, 2, Role::Participant, -1);
+    assignSeat(c, 3, Role::Participant, -1);
+    CHECK(chooseSeat(c, 2, Role::Participant, 5) == ChooseResult::Ok && findSeat(c, 2) == 5 &&
+              c.occupant[1] == FREE_SEAT,
+          "участник пересаживается на свободное место, прежнее освобождается");
+    CHECK(chooseSeat(c, 3, Role::Participant, 5) == ChooseResult::Taken, "занятое место выбрать нельзя");
+    CHECK(chooseSeat(c, 3, Role::Participant, 0) == ChooseResult::OrganizerOnly,
+          "место во главе стола участнику не выдаётся");
+    CHECK(chooseSeat(c, 3, Role::Participant, 8) == ChooseResult::NoSuchSeat &&
+              chooseSeat(c, 3, Role::Participant, -1) == ChooseResult::NoSuchSeat,
+          "номер места вне 0..7 отклоняется");
 }
 
 static void testQueue() {
@@ -67,18 +82,18 @@ static void testQueue() {
     initQueue(q);
     CHECK(giveFloor(q) == NO_SPEAKER,
           "при пустой очереди слово никому не предоставляется");
-    CHECK(raiseHand(q, 3) == RAISE_OK, "первый участник поднимает руку");
-    CHECK(raiseHand(q, 4) == RAISE_OK, "второй участник поднимает руку");
-    CHECK(raiseHand(q, 5) == RAISE_OK, "третий участник поднимает руку");
-    CHECK(raiseHand(q, 4) == RAISE_ALREADY_IN_QUEUE, "повторная заявка не дублируется");
+    CHECK(raiseHand(q, 3) == RaiseResult::Ok, "первый участник поднимает руку");
+    CHECK(raiseHand(q, 4) == RaiseResult::Ok, "второй участник поднимает руку");
+    CHECK(raiseHand(q, 5) == RaiseResult::Ok, "третий участник поднимает руку");
+    CHECK(raiseHand(q, 4) == RaiseResult::AlreadyInQueue, "повторная заявка не дублируется");
     CHECK(queuePosition(q, 5) == 3, "позиция участника в очереди определяется верно");
     CHECK(giveFloor(q) == 3, "слово получает первый поднявший руку");
-    CHECK(raiseHand(q, 3) == RAISE_IS_SPEAKER, "выступающий не может встать в очередь");
+    CHECK(raiseHand(q, 3) == RaiseResult::IsSpeaker, "выступающий не может встать в очередь");
     CHECK(lowerHand(q, 4), "опущенная рука удаляется из очереди");
     CHECK(queuePosition(q, 5) == 1, "после удаления порядок очереди сохраняется");
     CHECK(!lowerHand(q, 4), "повторное опускание руки ничего не меняет");
     for (int id = 10; id < 17; ++id) raiseHand(q, id);
-    CHECK(raiseHand(q, 99) == RAISE_QUEUE_FULL, "переполнение очереди обрабатывается");
+    CHECK(raiseHand(q, 99) == RaiseResult::QueueFull, "переполнение очереди обрабатывается");
     CHECK(giveFloor(q) == 5, "слово получает следующий по порядку (FIFO)");
     CHECK(giveFloor(q) == 10, "кольцевой буфер сохраняет порядок FIFO после переноса");
 }
@@ -91,10 +106,10 @@ static MeetingData sampleMeeting() {
     m.plannedEndMin = 660;
     m.actualStartMin = 600;
     m.actualEndMin = 660;
-    m.participants = {{1, "Организатор", ROLE_ORGANIZER, -1},
-                      {2, "Секретарь", ROLE_SECRETARY, -1},
-                      {3, "Участник А", ROLE_PARTICIPANT, -1},
-                      {4, "Участник Б", ROLE_PARTICIPANT, -1}};
+    m.participants = {{1, "Организатор", Role::Organizer, -1},
+                      {2, "Секретарь", Role::Secretary, -1},
+                      {3, "Участник А", Role::Participant, -1},
+                      {4, "Участник Б", Role::Participant, -1}};
     m.agenda = {{10, 2, "Второй пункт", 3}, {11, 1, "Первый пункт", 1}};
     m.sessions = {{1, 600, 660},
                   {2, 600, 660},
@@ -111,25 +126,25 @@ static void testProtocol() {
     std::vector<AttendanceRecord> att = computeAttendance(m);
     CHECK(att[2].minutes == 45,
           "пересекающиеся сеансы не учитываются дважды (40 + 5 = 45 мин)");
-    CHECK(att[2].status == ATT_PRESENT, "45 из 60 минут — «присутствовал»");
-    CHECK(att[3].status == ATT_ABSENT, "участник без сеансов — «отсутствовал»");
+    CHECK(att[2].status == AttendanceStatus::Present, "45 из 60 минут — «присутствовал»");
+    CHECK(att[3].status == AttendanceStatus::Absent, "участник без сеансов — «отсутствовал»");
 
     Protocol p = buildProtocol(m);
     CHECK(m.agenda[p.itemOrder[0]].title == "Первый пункт",
           "пункты выводятся в порядке повестки");
     CHECK(p.issues.size() == 1, "пункт без решения даёт замечание");
     CHECK(p.errorCount == 0, "это замечание – предупреждение, а не ошибка");
-    CHECK(approveProtocol(p, m, 2) == APPROVE_NOT_ORGANIZER,
+    CHECK(approveProtocol(p, m, 2) == ApproveResult::NotOrganizer,
           "секретарь не может утвердить протокол");
-    CHECK(approveProtocol(p, m, 1) == APPROVE_OK, "организатор утверждает протокол");
-    CHECK(p.status == PROTOCOL_APPROVED, "статус протокола – «утверждён»");
+    CHECK(approveProtocol(p, m, 1) == ApproveResult::Ok, "организатор утверждает протокол");
+    CHECK(p.status == ProtocolStatus::Approved, "статус протокола – «утверждён»");
 
     MeetingData bad = sampleMeeting();
     bad.decisions.push_back({10, "Нанять тестировщика", 9, "2026-10-01", 2, 630});
     Protocol pb = buildProtocol(bad);
     CHECK(pb.errorCount == 2,
           "найдены две ошибки: ответственный вне совещания и срок в прошлом");
-    CHECK(approveProtocol(pb, bad, 1) == APPROVE_HAS_ERRORS,
+    CHECK(approveProtocol(pb, bad, 1) == ApproveResult::HasErrors,
           "протокол с ошибками не утверждается");
 }
 
@@ -208,7 +223,7 @@ static void testReplay() {
         "10:32|DECISION|2|1|Поздно|1|2026-10-30\n10:33|END|1\n",
         m2);
     CHECK(m2.decisions.empty(), "после END решения не принимаются");
-    CHECK(r2.protocol.status == PROTOCOL_APPROVED,
+    CHECK(r2.protocol.status == ProtocolStatus::Approved,
           "повторный END не сбрасывает утверждённый протокол");
 
     MeetingData m3;
@@ -222,6 +237,16 @@ static void testReplay() {
     replayText("10:00|JOIN|1\n10:05|DECISION|1|1|Решение|1|2026-10-30\n", m4);
     CHECK(m4.decisions.size() == 1,
           "если секретарь не подключён, решение фиксирует организатор");
+
+    MeetingData m5;
+    ReplayResult r5 = replayText(
+        "10:00|JOIN|1\n10:00|JOIN|3\n10:02|SEAT|3|6\n10:03|SEAT|3|0\n"
+        "10:10|LEAVE|3\n10:12|JOIN|3\n",
+        m5);
+    CHECK(logHas(r5, "смена места: Участник -> место 6"), "SEAT пересаживает участника");
+    CHECK(logHas(r5, "закреплено за организатором"), "SEAT на место организатора отклоняется");
+    CHECK(logHas(r5, "место 6, справа, 3-е от экрана (прежнее место)"),
+          "после разрыва связи участник возвращается на выбранное место");
 }
 
 int main() {

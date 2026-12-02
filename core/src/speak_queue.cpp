@@ -25,17 +25,17 @@ int queuePosition(const SpeakQueue& q, int participantId) {
 
 RaiseResult raiseHand(SpeakQueue& q, int participantId) {
     if (q.currentSpeaker == participantId) {
-        return RAISE_IS_SPEAKER;  // уже выступает
+        return RaiseResult::IsSpeaker;  // уже выступает
     }
     if (queuePosition(q, participantId) > 0) {
-        return RAISE_ALREADY_IN_QUEUE;  // повторное нажатие не дублирует заявку
+        return RaiseResult::AlreadyInQueue;  // повторное нажатие не дублирует заявку
     }
     if (q.size == MAX_QUEUE) {
-        return RAISE_QUEUE_FULL;
+        return RaiseResult::QueueFull;
     }
     q.items[(q.head + q.size) % MAX_QUEUE] = participantId;  // в конец очереди
     q.size++;
-    return RAISE_OK;
+    return RaiseResult::Ok;
 }
 
 bool lowerHand(SpeakQueue& q, int participantId) {

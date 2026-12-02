@@ -38,9 +38,9 @@ std::string formatTime(int minutes) {
 
 const char* roleName(Role role) {
     switch (role) {
-        case ROLE_ORGANIZER:
+        case Role::Organizer:
             return "организатор";
-        case ROLE_SECRETARY:
+        case Role::Secretary:
             return "секретарь";
         default:
             return "участник";

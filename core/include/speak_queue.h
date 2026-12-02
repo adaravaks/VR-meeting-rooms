@@ -5,8 +5,8 @@
 // буфере, её порядок виден всем участникам.
 #pragma once
 
-const int MAX_QUEUE = 8;
-const int NO_SPEAKER = 0;
+constexpr int MAX_QUEUE = 8;
+constexpr int NO_SPEAKER = 0;
 
 struct SpeakQueue {
     int items[MAX_QUEUE];  // идентификаторы участников
@@ -15,12 +15,7 @@ struct SpeakQueue {
     int currentSpeaker;  // кому предоставлено слово (NO_SPEAKER — никому)
 };
 
-enum RaiseResult {
-    RAISE_OK,
-    RAISE_ALREADY_IN_QUEUE,
-    RAISE_IS_SPEAKER,
-    RAISE_QUEUE_FULL
-};
+enum class RaiseResult { Ok, AlreadyInQueue, IsSpeaker, QueueFull };
 
 void initQueue(SpeakQueue& q);
 

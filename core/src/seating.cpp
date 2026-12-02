@@ -29,7 +29,7 @@ int assignSeat(SeatMap& seats, int participantId, Role role, int lastSeat) {
         return lastSeat;
     }
     // Шаг 3. Организатор занимает место во главе стола.
-    if (role == ROLE_ORGANIZER && seats.occupant[0] == FREE_SEAT) {
+    if (role == Role::Organizer && seats.occupant[0] == FREE_SEAT) {
         seats.occupant[0] = participantId;
         return 0;
     }
@@ -42,6 +42,16 @@ int assignSeat(SeatMap& seats, int participantId, Role role, int lastSeat) {
     }
     // Шаг 5. Свободных мест нет.
     return ROOM_FULL;
+}
+
+ChooseResult chooseSeat(SeatMap& seats, int participantId, Role role, int seat) {
+    if (seat < 0 || seat >= MAX_SEATS) return ChooseResult::NoSuchSeat;
+    if (seats.occupant[seat] == participantId) return ChooseResult::SameSeat;
+    if (seat == 0 && role != Role::Organizer) return ChooseResult::OrganizerOnly;
+    if (seats.occupant[seat] != FREE_SEAT) return ChooseResult::Taken;
+    releaseSeat(seats, participantId);
+    seats.occupant[seat] = participantId;
+    return ChooseResult::Ok;
 }
 
 int releaseSeat(SeatMap& seats, int participantId) {

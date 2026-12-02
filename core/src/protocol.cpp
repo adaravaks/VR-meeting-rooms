@@ -79,11 +79,11 @@ std::vector<AttendanceRecord> computeAttendance(const MeetingData& m) {
         auto it = total.find(p.id);
         r.minutes = it != total.end() ? it->second : 0;
         if (r.minutes * 100 >= PRESENCE_PERCENT * duration)
-            r.status = ATT_PRESENT;
+            r.status = AttendanceStatus::Present;
         else if (r.minutes > 0)
-            r.status = ATT_PARTIAL;
+            r.status = AttendanceStatus::Partial;
         else
-            r.status = ATT_ABSENT;
+            r.status = AttendanceStatus::Absent;
         result.push_back(r);
     }
     return result;
@@ -141,24 +141,24 @@ Protocol buildProtocol(const MeetingData& m) {
                      "По пункту «" + m.agenda[i].title + "» решение не зафиксировано");
         }
     }
-    p.status = PROTOCOL_DRAFT;
+    p.status = ProtocolStatus::Draft;
     return p;
 }
 
 ApproveResult approveProtocol(Protocol& p, const MeetingData& m, int userId) {
     int idx = findParticipant(m, userId);
-    if (idx < 0 || m.participants[idx].role != ROLE_ORGANIZER) {
-        return APPROVE_NOT_ORGANIZER;
+    if (idx < 0 || m.participants[idx].role != Role::Organizer) {
+        return ApproveResult::NotOrganizer;
     }
-    if (p.status == PROTOCOL_APPROVED) {
-        return APPROVE_ALREADY_APPROVED;
+    if (p.status == ProtocolStatus::Approved) {
+        return ApproveResult::AlreadyApproved;
     }
     if (p.errorCount > 0) {
-        return APPROVE_HAS_ERRORS;
+        return ApproveResult::HasErrors;
     }
-    p.status = PROTOCOL_APPROVED;
+    p.status = ProtocolStatus::Approved;
     p.approvedBy = userId;
-    return APPROVE_OK;
+    return ApproveResult::Ok;
 }
 
 std::string formatProtocol(const Protocol& p, const MeetingData& m) {
@@ -168,11 +168,11 @@ std::string formatProtocol(const Protocol& p, const MeetingData& m) {
     out += "Дата: " + formatDate(m.date) + ", время: " + formatTime(m.actualStartMin) +
            "–" + formatTime(m.actualEndMin) + "\n";
     out += std::string("Статус: ") +
-           (p.status == PROTOCOL_APPROVED ? "утверждён" : "черновик") + "\n\n";
+           (p.status == ProtocolStatus::Approved ? "утверждён" : "черновик") + "\n\n";
 
     const char* titles[3] = {
         "Присутствовали:", "Присутствовали частично:", "Отсутствовали:"};
-    const AttendanceStatus kinds[3] = {ATT_PRESENT, ATT_PARTIAL, ATT_ABSENT};
+    const AttendanceStatus kinds[3] = {AttendanceStatus::Present, AttendanceStatus::Partial, AttendanceStatus::Absent};
     for (int k = 0; k < 3; ++k) {
         std::string block;
         int n = 0;
@@ -182,7 +182,7 @@ std::string formatProtocol(const Protocol& p, const MeetingData& m) {
                 m.participants[findParticipant(m, r.participantId)];
             block += "  " + std::to_string(++n) + ". " + who.name + " (" +
                      roleName(who.role) + ")";
-            if (kinds[k] != ATT_ABSENT)
+            if (kinds[k] != AttendanceStatus::Absent)
                 block += " — " + std::to_string(r.minutes) + " мин";
             block += "\n";
         }
@@ -221,11 +221,11 @@ std::string formatProtocol(const Protocol& p, const MeetingData& m) {
 
     std::string secretary = "не назначен (функции выполнял организатор)";
     for (const Participant& x : m.participants) {
-        if (x.role == ROLE_SECRETARY) secretary = x.name;
+        if (x.role == Role::Secretary) secretary = x.name;
     }
     out += "\nСекретарь: " + secretary + "\n";
     out += "Утвердил: " +
-           (p.status == PROTOCOL_APPROVED ? participantName(m, p.approvedBy)
+           (p.status == ProtocolStatus::Approved ? participantName(m, p.approvedBy)
                                           : std::string("— (протокол не утверждён)")) +
            "\n";
     return out;

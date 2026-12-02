@@ -13,7 +13,7 @@
 
 struct LogEvent {
     int timeMin = 0;
-    std::string type;  // JOIN, LEAVE, RAISE, LOWER, FLOOR, DECISION, END, APPROVE
+    std::string type;  // JOIN, LEAVE, SEAT, RAISE, LOWER, FLOOR, DECISION, END, APPROVE
     std::vector<std::string> args;
     int lineNo = 0;
 };
