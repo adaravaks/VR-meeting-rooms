@@ -24,8 +24,12 @@ public class Participation {
         this.role = role;
     }
 
-    public ConnectionSession openSession(LocalTime time) {
-        ConnectionSession session = new ConnectionSession(this, time);
+    /**
+     * Подключиться: сеанс создаётся сразу с первым занятым местом, поэтому у каждого сеанса
+     * есть хотя бы одно занятие места (кратность 1..* на диаграмме классов).
+     */
+    public ConnectionSession connect(LocalTime time, Seat seat, SeatOccupation.Reason reason) {
+        ConnectionSession session = new ConnectionSession(this, time, seat, reason);
         sessions.add(session);
         return session;
     }

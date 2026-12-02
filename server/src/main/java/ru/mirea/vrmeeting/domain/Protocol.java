@@ -1,5 +1,6 @@
 package ru.mirea.vrmeeting.domain;
 
+import java.time.LocalTime;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -20,6 +21,7 @@ public class Protocol {
     private final List<Issue> issues;
     private Status status = Status.DRAFT;
     private Participation approvedBy;
+    private LocalTime approvedAt;
 
     public Protocol(List<AttendanceRecord> attendance, LinkedHashMap<AgendaItem, List<Decision>> decisionsByItem,
                     List<Issue> issues) {
@@ -28,7 +30,7 @@ public class Protocol {
         this.issues = List.copyOf(issues);
     }
 
-    public ApprovalResult approve(Participation who) {
+    public ApprovalResult approve(Participation who, LocalTime time) {
         if (!who.role().canApproveProtocol()) {
             return ApprovalResult.NOT_ORGANIZER;
         }
@@ -40,6 +42,7 @@ public class Protocol {
         }
         status = Status.APPROVED;
         approvedBy = who;
+        approvedAt = time;
         return ApprovalResult.OK;
     }
 
@@ -57,4 +60,5 @@ public class Protocol {
     public List<Issue> issues() { return issues; }
     public Status status() { return status; }
     public Participation approvedBy() { return approvedBy; }
+    public LocalTime approvedAt() { return approvedAt; }
 }

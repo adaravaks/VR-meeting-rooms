@@ -19,14 +19,19 @@ import ru.mirea.vrmeeting.storage.ParticipantHistory;
  * Демонстрация: воспроизводит журнал совещания, печатает ход встречи и протокол,
  * а с ключом --history — сохранённые сведения об участии одного человека.
  *
- * <p>Запуск: {@code java -jar target/meeting-server-0.3.0.jar <журнал> [--history <id>]}
+ * <p>Воспроизведение журнала: {@code java -jar meeting-server.jar <журнал> [--history <id>]}.
+ * Сервер совещаний: {@code java -jar meeting-server.jar serve [--port 8080] [--https]} (см. {@link Server}).
  */
 public final class Main {
 
     private Main() {
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
+        if (args.length > 0 && args[0].equals("serve")) {
+            Server.run(args);
+            return;
+        }
         PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
         PrintStream err = new PrintStream(System.err, true, StandardCharsets.UTF_8);
         String path = args.length > 0 ? args[0] : "../core/data/meeting_ok.txt";

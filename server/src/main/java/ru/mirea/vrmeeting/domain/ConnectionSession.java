@@ -14,9 +14,11 @@ public class ConnectionSession {
     private LocalTime leftAt;
     private final List<SeatOccupation> occupations = new ArrayList<>();
 
-    ConnectionSession(Participation participation, LocalTime joinedAt) {
+    ConnectionSession(Participation participation, LocalTime joinedAt, Seat firstSeat,
+                      SeatOccupation.Reason reason) {
         this.participation = participation;
         this.joinedAt = joinedAt;
+        occupations.add(new SeatOccupation(this, firstSeat, joinedAt, reason));
     }
 
     public boolean isOpen() {

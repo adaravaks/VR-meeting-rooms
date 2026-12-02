@@ -39,11 +39,11 @@ class JournalReplayTest {
 
     @DisplayName("вывод совпадает с процедурной версией на C++")
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"meeting_ok.txt", "meeting_errors.txt"})
-    void sameOutputAsProceduralVersion(String file) throws Exception {
-        String path = "../core/data/" + file;
+    @ValueSource(strings = {"../core/data/meeting_ok.txt", "../core/data/meeting_errors.txt",
+            "data/meeting_seats.txt"})
+    void sameOutputAsProceduralVersion(String path) throws Exception {
         ParsedJournal journal = new JournalParser().parse(Path.of(path));
-        assertEquals(expected(file), Main.replay(path, journal, -1));
+        assertEquals(expected(Path.of(path).getFileName().toString()), Main.replay(path, journal, -1));
     }
 
     @Test

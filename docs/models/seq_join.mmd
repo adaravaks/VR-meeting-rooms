@@ -6,7 +6,6 @@ sequenceDiagram
     participant A as SeatAllocator
     participant Ru as SeatRule
     participant P as Participation
-    participant S as ConnectionSession
     M->>R: dispatch(event)
     R->>Mt: participationOf(userId)
     Mt-->>R: Participation
@@ -18,7 +17,9 @@ sequenceDiagram
         Ru-->>A: Optional#lt;Seat#gt;
     end
     A-->>R: Placement(seat, reason)
-    R->>P: openSession(time)
+    R->>P: connect(time, seat, reason)
+    create participant S as ConnectionSession
+    P->>S: new ConnectionSession(participation, time, seat, reason)
+    Note over S: в конструкторе создаётся первое<br>занятие места (SeatOccupation)
     P-->>R: ConnectionSession
-    R->>S: occupy(seat, time, reason)
     R->>R: say("подключение: ... -> место ...")

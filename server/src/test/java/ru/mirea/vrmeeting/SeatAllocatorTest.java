@@ -30,7 +30,7 @@ class SeatAllocatorTest {
     /** Подключение: правило выбирает место, сеанс фиксирует занятие места. */
     private int join(Participation p) {
         return seats.allocate(p).map(pl -> {
-            p.openSession(t("10:00")).occupy(pl.seat(), t("10:00"), pl.reason());
+            p.connect(t("10:00"), pl.seat(), pl.reason());
             return pl.seat().number();
         }).orElse(-1);
     }

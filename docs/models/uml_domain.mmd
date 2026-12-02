@@ -5,6 +5,7 @@ classDiagram
         -String topic
         -LocalDate date
         -LocalTime actualStart, actualEnd
+        -String inviteCode
         +addParticipant(User, Role) Participation
         +addAgendaItem(...) AgendaItem
         +addDecision(Decision)
@@ -13,11 +14,13 @@ classDiagram
         +markStarted(LocalTime)
         +markEnded(LocalTime)
         +attachProtocol(Protocol)
+        +status() Status
     }
     class User {
         <<record>>
         long id
         String fullName
+        String email
     }
     class Role {
         <<enumeration>>
@@ -29,7 +32,8 @@ classDiagram
         +canApproveProtocol() boolean
     }
     class Participation {
-        +openSession(LocalTime) ConnectionSession
+        +connect(LocalTime, Seat, Reason) ConnectionSession
+        +openSession() Optional~ConnectionSession~
         +closeOpenSession(LocalTime)
         +currentSeat() Optional~Seat~
         +lastSeat() Optional~Seat~
@@ -37,6 +41,7 @@ classDiagram
     }
     class ConnectionSession {
         -LocalTime joinedAt, leftAt
+        ~ConnectionSession(Participation, LocalTime, Seat, Reason)
         +occupy(Seat, LocalTime, Reason) SeatOccupation
         +close(LocalTime)
         +currentOccupation() Optional~SeatOccupation~
@@ -81,7 +86,8 @@ classDiagram
     }
     class Protocol {
         -Status status
-        +approve(Participation) ApprovalResult
+        -LocalTime approvedAt
+        +approve(Participation, LocalTime) ApprovalResult
         +errorCount() long
         +warningCount() long
     }
@@ -101,9 +107,10 @@ classDiagram
     Meeting "1" *-- "0..1" Protocol
     Participation "0..*" --> "1" User
     Participation --> Role : роль
-    Participation "1" *-- "0..*" ConnectionSession
+    ConnectionSession "0..*" --* "1" Participation : сеансы
     Participation "1" *-- "0..*" SpeakRequest
     ConnectionSession "1" *-- "1..*" SeatOccupation
+    note for ConnectionSession "создаётся только в Participation.connect()<br>сразу с первым занятием места —<br>поэтому у сеанса всегда 1..* занятий" 
     SeatOccupation "0..*" --> "1" Seat
     RoomLayout "1" *-- "1..*" Seat
     SpeakRequest --> "0..1" Participation : предоставил слово

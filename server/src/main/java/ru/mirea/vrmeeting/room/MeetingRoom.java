@@ -87,7 +87,7 @@ public class MeetingRoom {
         }
         Seat seat = placement.get().seat();
         SeatOccupation.Reason reason = placement.get().reason();
-        who.openSession(now).occupy(seat, now, reason);
+        who.connect(now, seat, reason);
         say("подключение: " + who.name() + " -> " + seat.describe()
                 + (reason == SeatOccupation.Reason.PREVIOUS_SEAT ? " (прежнее место)" : ""));
     }
@@ -188,6 +188,11 @@ public class MeetingRoom {
             say(who.name() + ": завершить встречу может только организатор");
             return;
         }
+        // все сеансы закрываются вместе со встречей, поэтому ожидающие заявки снимаются так же,
+        // как при отключении участника: после встречи «ожидающих» заявок в базе не остаётся
+        for (Participation waiting : queue.inOrder()) {
+            queue.withdraw(waiting, now, SpeakRequest.Outcome.CANCELLED_ON_LEAVE);
+        }
         meeting.markEnded(now);
         Protocol protocol = protocolBuilder.build(meeting);
         meeting.attachProtocol(protocol);
@@ -201,7 +206,7 @@ public class MeetingRoom {
             say("протокол ещё не сформирован");
             return;
         }
-        switch (protocol.get().approve(who)) {
+        switch (protocol.get().approve(who, now)) {
             case OK -> say("протокол утверждён: " + who.name());
             case NOT_ORGANIZER ->
                     say(who.name() + ": утвердить протокол может только организатор");
@@ -227,6 +232,9 @@ public class MeetingRoom {
         narrative.add(String.format("%02d:%02d  %s", now.getHour(), now.getMinute(), text));
     }
 
+    /** Ожидающие слова в порядке подачи заявок. */
+    public List<Participation> queueOrder() { return queue.inOrder(); }
+    public Optional<Participation> currentSpeaker() { return queue.currentSpeaker(); }
     public Meeting meeting() { return meeting; }
     public List<String> narrative() { return Collections.unmodifiableList(narrative); }
 }

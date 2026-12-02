@@ -1,0 +1,90 @@
+erDiagram
+    direction LR
+    app_user {
+        INTEGER id PK
+        TEXT full_name "NOT NULL"
+        TEXT email UK
+    }
+    meeting {
+        INTEGER id PK
+        TEXT topic "NOT NULL"
+        TEXT meeting_date "NOT NULL, ГГГГ-ММ-ДД"
+        TEXT planned_start "NOT NULL, ЧЧ:ММ"
+        TEXT planned_end "NOT NULL, > planned_start"
+        TEXT actual_start
+        TEXT actual_end
+        TEXT invite_code UK
+        TEXT status "PLANNED / LIVE / ENDED"
+    }
+    participation {
+        INTEGER id PK
+        INTEGER meeting_id FK "UK(meeting_id, user_id)"
+        INTEGER user_id FK "индекс"
+        TEXT role "1 организатор, до 1 секретаря"
+    }
+    seat {
+        INTEGER number PK
+        TEXT side "HEAD / LEFT / RIGHT"
+        INTEGER row_from_screen
+        INTEGER organizer_only "0 / 1"
+    }
+    connection_session {
+        INTEGER id PK
+        INTEGER participation_id FK "индекс"
+        TEXT joined_at "NOT NULL"
+        TEXT left_at ">= joined_at"
+    }
+    seat_occupation {
+        INTEGER id PK
+        INTEGER session_id FK "индекс"
+        INTEGER seat_number FK
+        TEXT started_at "NOT NULL"
+        TEXT ended_at ">= started_at"
+        TEXT reason "способ назначения"
+    }
+    speak_request {
+        INTEGER id PK
+        INTEGER participation_id FK "индекс"
+        TEXT raised_at "NOT NULL"
+        TEXT closed_at "NULL только у WAITING"
+        TEXT outcome "4 исхода"
+        INTEGER granted_by_id FK "только у FLOOR_GIVEN"
+    }
+    agenda_item {
+        INTEGER id PK
+        INTEGER meeting_id FK "UK(meeting_id, item_no)"
+        INTEGER item_no
+        INTEGER position "UK(meeting_id, position)"
+        TEXT title "NOT NULL"
+        INTEGER speaker_id FK
+    }
+    decision {
+        INTEGER id PK
+        INTEGER agenda_item_id FK "индекс"
+        TEXT text "NOT NULL"
+        INTEGER responsible_id FK "NOT NULL, индекс"
+        TEXT deadline "ГГГГ-ММ-ДД"
+        TEXT recorded_at "NOT NULL"
+        INTEGER recorded_by_id FK "NOT NULL"
+    }
+    protocol {
+        INTEGER id PK
+        INTEGER meeting_id FK "UK"
+        TEXT created_at "NOT NULL"
+        TEXT status "DRAFT / APPROVED"
+        INTEGER approved_by_id FK "только у APPROVED"
+        TEXT approved_at "только у APPROVED"
+    }
+    app_user ||--o{ participation : "user_id"
+    meeting ||--|{ participation : "meeting_id"
+    participation ||--o{ connection_session : "participation_id"
+    connection_session ||--|{ seat_occupation : "session_id"
+    seat ||--o{ seat_occupation : "seat_number"
+    participation ||--o{ speak_request : "participation_id"
+    participation |o--o{ speak_request : "granted_by_id"
+    meeting ||--|{ agenda_item : "meeting_id"
+    participation |o--o{ agenda_item : "speaker_id"
+    agenda_item ||--o{ decision : "agenda_item_id"
+    participation ||--o{ decision : "responsible_id, recorded_by_id"
+    meeting ||--o| protocol : "meeting_id"
+    participation |o--o{ protocol : "approved_by_id"

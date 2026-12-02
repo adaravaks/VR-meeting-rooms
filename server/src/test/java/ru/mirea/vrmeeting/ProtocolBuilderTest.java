@@ -19,6 +19,9 @@ import ru.mirea.vrmeeting.domain.Participation;
 import ru.mirea.vrmeeting.domain.Protocol;
 import ru.mirea.vrmeeting.domain.Protocol.ApprovalResult;
 import ru.mirea.vrmeeting.domain.Role;
+import ru.mirea.vrmeeting.domain.RoomLayout;
+import ru.mirea.vrmeeting.domain.Seat;
+import ru.mirea.vrmeeting.domain.SeatOccupation;
 import ru.mirea.vrmeeting.protocol.AttendanceCalculator;
 import ru.mirea.vrmeeting.protocol.DeadlineCheck;
 import ru.mirea.vrmeeting.protocol.DecisionCheck;
@@ -28,12 +31,13 @@ import ru.mirea.vrmeeting.protocol.ResponsibleIsParticipantCheck;
 
 @DisplayName("Алгоритм 3. Формирование и утверждение протокола")
 class ProtocolBuilderTest {
+    private static final Seat SEAT = RoomLayout.standard(8).seat(1).orElseThrow();
     private Meeting meeting;
     private Participation organizer;
     private Participation secretary;
 
     private static void session(Participation p, String from, String to) {
-        p.openSession(t(from)).close(t(to));
+        p.connect(t(from), SEAT, SeatOccupation.Reason.FIRST_FREE).close(t(to));
     }
 
     @BeforeEach
@@ -77,10 +81,10 @@ class ProtocolBuilderTest {
     @DisplayName("утвердить протокол может только организатор, и только один раз")
     void approval() {
         Protocol p = ProtocolBuilder.standard().build(meeting);
-        assertEquals(ApprovalResult.NOT_ORGANIZER, p.approve(secretary));
-        assertEquals(ApprovalResult.OK, p.approve(organizer));
+        assertEquals(ApprovalResult.NOT_ORGANIZER, p.approve(secretary, t("11:05")));
+        assertEquals(ApprovalResult.OK, p.approve(organizer, t("11:05")));
         assertEquals(Protocol.Status.APPROVED, p.status());
-        assertEquals(ApprovalResult.ALREADY_APPROVED, p.approve(organizer));
+        assertEquals(ApprovalResult.ALREADY_APPROVED, p.approve(organizer, t("11:05")));
     }
 
     @Test
@@ -89,7 +93,7 @@ class ProtocolBuilderTest {
         meeting.addDecision(new Decision(10, "Нанять тестировщика", 9, "2026-10-01", secretary, t("10:30")));
         Protocol p = ProtocolBuilder.standard().build(meeting);
         assertEquals(2, p.errorCount());
-        assertEquals(ApprovalResult.HAS_ERRORS, p.approve(organizer));
+        assertEquals(ApprovalResult.HAS_ERRORS, p.approve(organizer, t("11:05")));
     }
 
     @Test

@@ -89,6 +89,18 @@ class MeetingRoomTest {
     }
 
     @Test
+    @DisplayName("при завершении встречи ожидающие заявки закрываются, «ожидающих» после встречи нет")
+    void endClosesWaitingRequests() throws JournalFormatException {
+        room = replay("15:05|RAISE|4", "15:06|RAISE|3", "15:30|END|1");
+        for (long id : new long[] {3, 4}) {
+            var request = who(id).speakRequests().get(0);
+            assertEquals("снята при отключении", request.outcome().title());
+            assertEquals(t("15:30"), request.closedAt());
+        }
+        assertTrue(room.queueOrder().isEmpty());
+    }
+
+    @Test
     @DisplayName("при отключении заявка снимается и сохраняется с исходом «снята при отключении»")
     void leaveCancelsRequest() throws JournalFormatException {
         room = replay("15:05|RAISE|4", "15:06|LEAVE|4");

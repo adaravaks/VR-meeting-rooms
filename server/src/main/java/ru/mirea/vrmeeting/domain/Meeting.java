@@ -25,6 +25,24 @@ public class Meeting {
     private final List<AgendaItem> agenda = new ArrayList<>();
     private final List<Decision> decisions = new ArrayList<>();
     private Protocol protocol;
+    private String inviteCode;
+
+    /** Состояние совещания (атрибут «статус» сущности «Совещание»), выводится из данных. */
+    public enum Status {
+        PLANNED("запланировано"),
+        LIVE("идёт"),
+        ENDED("завершено");
+
+        private final String title;
+
+        Status(String title) {
+            this.title = title;
+        }
+
+        public String title() {
+            return title;
+        }
+    }
 
     public Meeting(long id, String topic, LocalDate date, LocalTime plannedStart, LocalTime plannedEnd) {
         this.id = id;
@@ -103,6 +121,15 @@ public class Meeting {
         return participationOf(userId).map(Participation::name).orElse("участник №" + userId);
     }
 
+    public Status status() {
+        if (protocol != null) {
+            return Status.ENDED;
+        }
+        return actualStart != null ? Status.LIVE : Status.PLANNED;
+    }
+
+    public String inviteCode() { return inviteCode; }
+    public void assignInviteCode(String code) { this.inviteCode = code; }
     public long id() { return id; }
     public String topic() { return topic; }
     public LocalDate date() { return date; }

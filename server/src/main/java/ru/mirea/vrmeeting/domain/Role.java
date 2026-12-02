@@ -36,6 +36,15 @@ public enum Role {
         return this == SECRETARY || (this == ORGANIZER && !secretaryOnline);
     }
 
+    /** Обозначение роли в журнале совещания. */
+    public String code() {
+        return switch (this) {
+            case ORGANIZER -> "organizer";
+            case SECRETARY -> "secretary";
+            case PARTICIPANT -> "participant";
+        };
+    }
+
     public static Role fromCode(String code) {
         return switch (code) {
             case "organizer" -> ORGANIZER;
